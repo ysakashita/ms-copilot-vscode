@@ -11,6 +11,9 @@ class Settings(BaseSettings):
 
     copilot_url: str = Field(default="https://copilot.microsoft.com/", alias="COPILOT_URL")
     profile_dir: Path = Field(default=Path("/data/profile"), alias="PROFILE_DIR")
+    # 初回ログイン・CAPTCHA対応用。chrome://inspect から接続する
+    # (VNCは使わない方針。127.0.0.1のみに公開すること)。
+    cdp_port: int = Field(default=9222, alias="CDP_PORT")
     model_name: str = Field(default="copilot", alias="MODEL_NAME")
     context_length: int = Field(default=32000, alias="CONTEXT_LENGTH")
     max_input_chars: int = Field(default=10000, alias="MAX_INPUT_CHARS")

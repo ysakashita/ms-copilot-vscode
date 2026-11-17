@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.git/
+.spike-profile/
+/data/
+/debug/
+node_modules/
+dist/
+tests/
+scripts/
+vscode-extension/
+hello.py

@@ -17,7 +17,9 @@ from .selectors import Selectors
 
 logger = logging.getLogger(__name__)
 
-_DEBUG_DIR = Path("debug")
+# ChromeがCDP用に実際にbindする内部専用ポート。外部に公開するポート
+# (settings.cdp_port、既定9222)とは別にする。理由は start() 参照。
+_CDP_INTERNAL_PORT = 9223
 
 
 class CopilotDriver:
@@ -35,23 +37,45 @@ class CopilotDriver:
         selectors: Selectors,
         reader: ResponseReader,
         min_interval_s: float = 3.0,
+        cdp_port: int | None = None,
     ) -> None:
         self._copilot_url = copilot_url
         self._profile_dir = profile_dir
         self._selectors = selectors
         self._reader = reader
         self._min_interval_s = min_interval_s
+        self._cdp_port = cdp_port
+        # 失敗時のスクリーンショット/HTML保存先。プロファイルと同じ親
+        # ディレクトリに置く(コンテナでは /data/profile → /data/debug、
+        # ローカル検証では .spike-profile → ./debug になる)。
+        self._debug_dir = Path(profile_dir).parent / "debug"
         self._playwright = None
         self._context: BrowserContext | None = None
         self._page: Page | None = None
         self._last_send_at: float | None = None
 
     async def start(self) -> None:
+        # 初回ログイン・CAPTCHA対応はVNCではなくChrome DevTools Protocol
+        # (chrome://inspect からの接続)で行う。Chrome M113以降は
+        # --remote-debugging-address=0.0.0.0 を指定しても強制的に
+        # 127.0.0.1 にしかbindされず、Dockerのポート転送が届かない
+        # (Chromium Issue 1425667、WontFix)。そのためChrome自身は内部専用
+        # ポート(_CDP_INTERNAL_PORT)にbindし、socat(docker/supervisord.conf)
+        # が外部公開用の CDP_PORT からそこへTCP中継する。
+        args = (
+            [
+                f"--remote-debugging-port={_CDP_INTERNAL_PORT}",
+                "--remote-allow-origins=*",
+            ]
+            if self._cdp_port
+            else []
+        )
         self._playwright = await async_playwright().start()
         self._context = await self._playwright.chromium.launch_persistent_context(
             self._profile_dir,
             headless=False,
             viewport={"width": 1280, "height": 900},
+            args=args,
         )
         self._page = await self._context.new_page()
         await self._page.goto(self._copilot_url)
@@ -175,14 +199,16 @@ class CopilotDriver:
         """失敗時にスクリーンショットとHTMLを保存する(原因調査用)。"""
         if self._page is None:
             return
-        _DEBUG_DIR.mkdir(parents=True, exist_ok=True)
+        self._debug_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         with contextlib.suppress(Exception):
-            await self._page.screenshot(path=str(_DEBUG_DIR / f"{timestamp}_{label}.png"), full_page=True)
+            await self._page.screenshot(
+                path=str(self._debug_dir / f"{timestamp}_{label}.png"), full_page=True
+            )
         with contextlib.suppress(Exception):
             html = await self._page.content()
-            (_DEBUG_DIR / f"{timestamp}_{label}.html").write_text(html, encoding="utf-8")
-        logger.warning("debug snapshot saved: %s/%s_%s.*", _DEBUG_DIR, timestamp, label)
+            (self._debug_dir / f"{timestamp}_{label}.html").write_text(html, encoding="utf-8")
+        logger.warning("debug snapshot saved: %s/%s_%s.*", self._debug_dir, timestamp, label)
 
     async def stop_generation(self) -> None:
         if self._page is None:

@@ -41,6 +41,7 @@ def create_app(*, settings: Settings | None = None, driver: CopilotDriver | None
                 response_timeout_s=settings.response_timeout_s,
             ),
             min_interval_s=settings.min_interval_s,
+            cdp_port=settings.cdp_port,
         )
         app.state.queue = RequestQueue(timeout_s=settings.queue_timeout_s)
         app.state.conversation = ConversationManager(

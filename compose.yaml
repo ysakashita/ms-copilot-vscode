@@ -1,0 +1,15 @@
+services:
+  copilot-bridge:
+    build: .
+    ports:
+      - "127.0.0.1:11434:11434" # Ollama互換API
+      - "127.0.0.1:9222:9222" # Chrome DevTools Protocol(初回ログイン・CAPTCHA対応用)
+    volumes:
+      - profile:/data/profile
+      - ./config:/app/config:ro
+    environment:
+      TZ: Asia/Tokyo
+    shm_size: "1gb"
+    restart: unless-stopped
+volumes:
+  profile:
