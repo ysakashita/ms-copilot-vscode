@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.spike-profile/
+/data/
+/debug/
+.pytest_cache/
+*.egg-info/
+
+node_modules/
+dist/
+*.vsix
+
+# scripts/spike_explore.py 等が保存する実際のCopilot画面のキャプチャ。
+# Microsoftアカウントの表示名など個人情報が写り込むためpushしない。
+tests/fixtures/*.html
+tests/fixtures/*.png

@@ -1,0 +1,11 @@
+# scripts/spike_explore.py で保存した実際のHTMLから確認したセレクタ。
+# 2026-11-17時点のCopilot Web(M365 Copilot UI)の構造に基づく。画面変更が
+# あれば再調査して書き換えること。
+input: "#m365-chat-editor-target-element"
+# 文字が空のときはマイクアイコンのみで存在しない。入力後に現れる
+# <button type="submit" aria-label="送信"> で確認済み。
+send_button: "button[aria-label='送信']"
+stop_button: "button[aria-label='生成を停止する']"
+answer: "[data-testid='markdown-reply']"
+new_chat_button: "a[aria-label='新しいチャット']"
+login_indicator: "#user-account-avatar"

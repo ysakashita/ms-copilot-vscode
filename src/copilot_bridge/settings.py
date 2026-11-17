@@ -1,0 +1,26 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(case_sensitive=False)
+
+    copilot_url: str = Field(default="https://copilot.microsoft.com/", alias="COPILOT_URL")
+    profile_dir: Path = Field(default=Path("/data/profile"), alias="PROFILE_DIR")
+    model_name: str = Field(default="copilot", alias="MODEL_NAME")
+    context_length: int = Field(default=32000, alias="CONTEXT_LENGTH")
+    max_input_chars: int = Field(default=10000, alias="MAX_INPUT_CHARS")
+    poll_interval_ms: int = Field(default=300, alias="POLL_INTERVAL_MS")
+    stable_ms: int = Field(default=1500, alias="STABLE_MS")
+    response_timeout_s: int = Field(default=180, alias="RESPONSE_TIMEOUT_S")
+    queue_timeout_s: int = Field(default=300, alias="QUEUE_TIMEOUT_S")
+    min_interval_s: int = Field(default=3, alias="MIN_INTERVAL_S")
+    log_level: str = Field(default="INFO", alias="LOG_LEVEL")
+
+
+def get_settings() -> Settings:
+    return Settings()

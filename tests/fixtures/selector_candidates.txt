@@ -1,0 +1,29 @@
+=== セレクタ候補の調査結果 ===
+
+[input]
+  'textarea': 0件
+  "[role='textbox']": 1 件 見つかりました
+  "[contenteditable='true']": 1 件 見つかりました
+
+[send_button]
+  "button[aria-label*='Submit' i]": 0件
+  "button[aria-label*='送信' i]": 0件
+  "button[type='submit']": 0件
+
+[stop_button]
+  "button[aria-label*='Stop' i]": 0件
+  "button[aria-label*='停止' i]": 0件
+
+[answer]
+  "[data-content='ai-message']": 0件
+  '.ac-textBlock': 0件
+  "[data-testid*='message' i]": 0件
+
+[new_chat_button]
+  "button[aria-label*='New' i]": 0件
+  "button[aria-label*='新しい' i]": 1 件 見つかりました
+
+[login_indicator]
+  "[data-testid='user-avatar']": 0件
+  "img[alt*='avatar' i]": 0件
+  "button[aria-label*='Account' i]": 0件

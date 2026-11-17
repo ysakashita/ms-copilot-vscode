@@ -1,0 +1,99 @@
+{
+  "name": "copilot-bridge",
+  "displayName": "Copilot Bridge",
+  "description": "Copilot Web を Ollama 互換ブリッジ経由で VS Code から使うための拡張機能",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "copilotBridge.openChat", "title": "Copilot Bridge: チャットを開く" },
+      { "command": "copilotBridge.startContainer", "title": "Copilot Bridge: コンテナを起動" },
+      { "command": "copilotBridge.stopContainer", "title": "Copilot Bridge: コンテナを停止" },
+      { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: ログを表示" }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "copilotBridge", "title": "Copilot", "icon": "media/icon.svg" }
+      ]
+    },
+    "views": {
+      "copilotBridge": [
+        { "id": "copilotBridge.chatView", "name": "Copilot", "type": "webview" }
+      ]
+    },
+    "configuration": {
+      "title": "Copilot Bridge",
+      "properties": {
+        "copilotBridge.apiBase": {
+          "type": "string",
+          "default": "http://localhost:11434",
+          "description": "ブリッジのURL"
+        },
+        "copilotBridge.model": {
+          "type": "string",
+          "default": "copilot",
+          "description": "/api/chat に渡すモデル名"
+        },
+        "copilotBridge.systemPrompt": {
+          "type": "string",
+          "default": "日本語で答えてください。コードは言語名付きのコードブロックで書いてください。",
+          "description": "会話の先頭に付けるsystemメッセージ"
+        },
+        "copilotBridge.maxAttachChars": {
+          "type": "number",
+          "default": 8000,
+          "description": "添付できる最大文字数"
+        },
+        "copilotBridge.fixContextLines": {
+          "type": "number",
+          "default": 30,
+          "description": "エラー修正で前後に付ける行数"
+        },
+        "copilotBridge.novncUrl": {
+          "type": "string",
+          "default": "http://localhost:6080/vnc.html?autoconnect=1",
+          "description": "ログイン画面のURL"
+        },
+        "copilotBridge.openLoginIn": {
+          "type": "string",
+          "enum": ["simpleBrowser", "external"],
+          "default": "simpleBrowser",
+          "description": "ログイン画面を開く方法"
+        },
+        "copilotBridge.composeDir": {
+          "type": "string",
+          "default": "",
+          "description": "compose.yaml があるフォルダ(空欄=ワークスペース)"
+        },
+        "copilotBridge.pollIntervalSec": {
+          "type": "number",
+          "default": 5,
+          "description": "状態確認の間隔"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "package": "vsce package",
+    "pretest": "npm run build",
+    "test": "echo \"TODO: add tests\""
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.23.0",
+    "typescript": "^5.5.0"
+  },
+  "dependencies": {
+    "markdown-it": "^14.1.0"
+  }
+}
