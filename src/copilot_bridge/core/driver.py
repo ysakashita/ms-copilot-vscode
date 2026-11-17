@@ -70,11 +70,17 @@ class CopilotDriver:
             if self._cdp_port
             else []
         )
+        # selectors.yaml の一部は日本語のaria-label前提のため、ブラウザの
+        # 表示言語をコンテナの環境によらず日本語に固定する(OSのロケール
+        # 設定次第でCopilotのUIが英語になり、セレクタが見つからなくなる
+        # ことがあった)。
+        args.append("--lang=ja-JP")
         self._playwright = await async_playwright().start()
         self._context = await self._playwright.chromium.launch_persistent_context(
             self._profile_dir,
             headless=False,
             viewport={"width": 1280, "height": 900},
+            locale="ja-JP",
             args=args,
         )
         self._page = await self._context.new_page()
@@ -130,8 +136,11 @@ class CopilotDriver:
         if self._page is None:
             raise DriverOperationError("new_conversation")
         try:
-            await self._page.locator(self._selectors.new_chat_button).first.click()
+            new_chat_button = self._page.locator(self._selectors.new_chat_button).first
+            await new_chat_button.wait_for(state="visible", timeout=10_000)
+            await new_chat_button.click()
         except Exception as exc:  # noqa: BLE001
+            await self._dump_debug_snapshot("new_conversation_failed")
             raise DriverOperationError("new_conversation", cause=exc) from exc
 
     async def send(self, prompt: str) -> AsyncIterator[str]:

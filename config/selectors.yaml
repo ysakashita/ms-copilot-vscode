@@ -4,8 +4,10 @@
 input: "#m365-chat-editor-target-element"
 # 文字が空のときはマイクアイコンのみで存在しない。入力後に現れる
 # <button type="submit" aria-label="送信"> で確認済み。
-send_button: "button[aria-label='送信']"
-stop_button: "button[aria-label='生成を停止する']"
+# ブラウザの表示言語がUIに反映される(core/driver.pyで--lang=ja-JPを指定
+# して日本語に固定しているが、念のため英語版のaria-labelも含めておく)。
+send_button: "button[aria-label='送信'], button[aria-label*='Send' i]"
+stop_button: "button[aria-label='生成を停止する'], button[aria-label*='Stop' i]"
 answer: "[data-testid='markdown-reply']"
-new_chat_button: "a[aria-label='新しいチャット']"
+new_chat_button: "a[aria-label='新しいチャット'], a[aria-label*='New chat' i]"
 login_indicator: "#user-account-avatar"
