@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     response_timeout_s: int = Field(default=180, alias="RESPONSE_TIMEOUT_S")
     queue_timeout_s: int = Field(default=300, alias="QUEUE_TIMEOUT_S")
     min_interval_s: int = Field(default=3, alias="MIN_INTERVAL_S")
+    extract_code_for_edit: bool = Field(default=True, alias="EXTRACT_CODE_FOR_EDIT")
+    edit_suffix_prompt: str = Field(
+        default="回答はコードブロック1つだけで返し、説明や前置きは書かないでください。",
+        alias="EDIT_SUFFIX_PROMPT",
+    )
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
 

@@ -82,7 +82,7 @@ def _render_pre(node: Tag) -> str:
     else:
         text = node.get_text()
     text = text.rstrip("\n")
-    return f"```{lang}\n{text}\n```\n\n"
+    return _fence_block(lang, text)
 
 
 def _render_copilot_code_block(node: Tag) -> str:
@@ -91,7 +91,18 @@ def _render_copilot_code_block(node: Tag) -> str:
 
     line_divs = node.select("[data-line-index]")
     text = "\n".join(div.get_text() for div in line_divs)
-    return f"```{lang}\n{text}\n```\n\n"
+    return _fence_block(lang, text)
+
+
+def _fence_block(lang: str, text: str) -> str:
+    # text が空のとき f"```{lang}\n{text}\n```" のように書くと
+    # "```lang\n\n```" になり、中に \n\n (空行)ができてしまう。
+    # これはストリーミング中の差分検出で「ブロックの区切り」と誤認され、
+    # 生成中(言語名がまだ全部表示されていない段階)のコードブロックが
+    # 中途半端な内容で確定してしまう原因になるため、空のときは \n\n を
+    # 作らない形にする。
+    body = f"```{lang}\n{text}\n```" if text else f"```{lang}\n```"
+    return body + "\n\n"
 
 
 def _normalize_copilot_lang(display_name: str) -> str:

@@ -56,3 +56,37 @@ async def test_streaming_sequence_reconstructs_full_text():
         collected += chunk
 
     assert collected == "Hello world\n\nSecond paragraph\n"
+
+
+def _copilot_code_block_html(lang: str, lines: list[str]) -> str:
+    line_divs = "".join(f'<div data-line-index="{i}">{line}</div>' for i, line in enumerate(lines))
+    return (
+        '<div class="scriptor-component-code-block">'
+        f'<div data-testid="one-copilot-code-identity"><span>{lang}</span></div>'
+        f"<div>{line_divs}</div>"
+        "</div>"
+    )
+
+
+async def test_streaming_code_block_is_not_split_mid_formation():
+    """実際に発生した不具合の再現:コードブロックが唯一の内容のとき、
+    言語名や中身が表示し終わる前に千切れた状態で確定しないこと。"""
+    sent = ""
+    collected = ""
+
+    for html in (
+        _copilot_code_block_html("", []),
+        _copilot_code_block_html("p", []),
+        _copilot_code_block_html("py", []),
+        _copilot_code_block_html("python", []),
+        _copilot_code_block_html("python", ['print "こんにちは、世界！"']),
+    ):
+        new_part, sent = ResponseReader._advance(html, sent)
+        # 唯一のブロックが完成するまでは何も確定しないはず
+        assert new_part == ""
+
+    final_html = _copilot_code_block_html("python", ['print "こんにちは、世界！"'])
+    async for chunk in ResponseReader._flush_remaining(final_html, sent):
+        collected += chunk
+
+    assert collected == '```python\nprint "こんにちは、世界！"\n```\n'
