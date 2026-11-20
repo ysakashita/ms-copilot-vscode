@@ -4,15 +4,17 @@
 ログインとCAPTCHA対応が必要なため)。手元の環境で実行してください。
 
 CLI(cli.py)やサーバーはログイン判定を10秒ほどしか待たないため、
-初回ログイン(特にパスワード入力に時間がかかる会社アカウントのEntra ID
-認証)はこのスクリプトで先に済ませておくこと。そうしないと入力途中で
-ブラウザが閉じられてしまう。
+初回ログイン(パスワード入力やMFAに時間がかかる場合)はこのスクリプトで
+先に済ませておくこと。そうしないと入力途中でブラウザが閉じられてしまう。
 
 使い方:
     uv run --extra dev playwright install chromium   # 初回のみ
     uv run python scripts/spike_explore.py
-    # 会社アカウント(m365.cloud.microsoft)を試す場合:
-    COPILOT_URL=https://m365.cloud.microsoft/chat PROFILE_DIR=.work-profile \
+
+接続先URLはSettings(COPILOT_URL環境変数、未指定ならその既定値)に従う。
+別のURL・アカウントを試す場合は、プロファイルが混ざらないよう
+PROFILE_DIRも別名にして指定する:
+    COPILOT_URL=https://example.com/ PROFILE_DIR=.other-profile \
       uv run python scripts/spike_explore.py
 
 1. ブラウザが開くので、画面上でMicrosoftアカウントにログインしてください。
@@ -35,12 +37,11 @@ from pathlib import Path
 
 from playwright.async_api import Page, async_playwright
 
-# 会社アカウント(m365.cloud.microsoft)を試す場合は、実行時に
-# COPILOT_URL / PROFILE_DIR を環境変数で指定する(個人アカウントの
-# プロファイルと混ぜないよう、PROFILE_DIRは別名にすること)。
-#   COPILOT_URL=https://m365.cloud.microsoft/chat PROFILE_DIR=.work-profile \
-#     uv run python scripts/spike_explore.py
-COPILOT_URL = os.environ.get("COPILOT_URL", "https://copilot.microsoft.com/")
+from copilot_bridge.settings import get_settings
+
+# Settings の既定値(環境変数 COPILOT_URL があればそちらを優先)をそのまま
+# 使う。ここで別の既定値を書くと設定とズレるため、必ずSettings経由にする。
+COPILOT_URL = get_settings().copilot_url
 PROFILE_DIR = Path(os.environ.get("PROFILE_DIR", ".spike-profile"))
 FIXTURES_DIR = Path("tests/fixtures")
 
