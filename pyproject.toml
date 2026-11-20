@@ -8,10 +8,7 @@ dependencies = [
   "uvicorn[standard]>=0.30",
   "pydantic>=2.8",
   "pydantic-settings>=2.4",
-  # Dockerfile のベースイメージ(mcr.microsoft.com/playwright/python)の
-  # タグとバージョンを一致させること。ズレるとブラウザ本体が無い/合わない
-  # 状態になる。
-  "playwright==1.65.2",
+  "playwright>=1.47",
   "beautifulsoup4>=4.12",
   "pyyaml>=6.0",
 ]

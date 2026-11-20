@@ -17,10 +17,6 @@ from .selectors import Selectors
 
 logger = logging.getLogger(__name__)
 
-# ChromeがCDP用に実際にbindする内部専用ポート。外部に公開するポート
-# (settings.cdp_port、既定9222)とは別にする。理由は start() 参照。
-_CDP_INTERNAL_PORT = 9223
-
 
 class CopilotDriver:
     """ブラウザの起動・終了、ログイン判定、新しい会話の開始、プロンプト送信、生成停止。
@@ -37,17 +33,14 @@ class CopilotDriver:
         selectors: Selectors,
         reader: ResponseReader,
         min_interval_s: float = 3.0,
-        cdp_port: int | None = None,
     ) -> None:
         self._copilot_url = copilot_url
         self._profile_dir = profile_dir
         self._selectors = selectors
         self._reader = reader
         self._min_interval_s = min_interval_s
-        self._cdp_port = cdp_port
         # 失敗時のスクリーンショット/HTML保存先。プロファイルと同じ親
-        # ディレクトリに置く(コンテナでは /data/profile → /data/debug、
-        # ローカル検証では .spike-profile → ./debug になる)。
+        # ディレクトリに置く(.spike-profile → ./debug など)。
         self._debug_dir = Path(profile_dir).parent / "debug"
         self._playwright = None
         self._context: BrowserContext | None = None
@@ -55,33 +48,16 @@ class CopilotDriver:
         self._last_send_at: float | None = None
 
     async def start(self) -> None:
-        # 初回ログイン・CAPTCHA対応はVNCではなくChrome DevTools Protocol
-        # (chrome://inspect からの接続)で行う。Chrome M113以降は
-        # --remote-debugging-address=0.0.0.0 を指定しても強制的に
-        # 127.0.0.1 にしかbindされず、Dockerのポート転送が届かない
-        # (Chromium Issue 1425667、WontFix)。そのためChrome自身は内部専用
-        # ポート(_CDP_INTERNAL_PORT)にbindし、socat(docker/supervisord.conf)
-        # が外部公開用の CDP_PORT からそこへTCP中継する。
-        args = (
-            [
-                f"--remote-debugging-port={_CDP_INTERNAL_PORT}",
-                "--remote-allow-origins=*",
-            ]
-            if self._cdp_port
-            else []
-        )
         # selectors.yaml の一部は日本語のaria-label前提のため、ブラウザの
-        # 表示言語をコンテナの環境によらず日本語に固定する(OSのロケール
-        # 設定次第でCopilotのUIが英語になり、セレクタが見つからなくなる
-        # ことがあった)。
-        args.append("--lang=ja-JP")
+        # 表示言語をOSのロケール設定によらず日本語に固定する(そうしないと
+        # CopilotのUIが英語になり、セレクタが見つからなくなることがあった)。
         self._playwright = await async_playwright().start()
         self._context = await self._playwright.chromium.launch_persistent_context(
             self._profile_dir,
             headless=False,
             viewport={"width": 1280, "height": 900},
             locale="ja-JP",
-            args=args,
+            args=["--lang=ja-JP"],
         )
         self._page = await self._context.new_page()
         await self._page.goto(self._copilot_url)
