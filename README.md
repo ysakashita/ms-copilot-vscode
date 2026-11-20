@@ -1,8 +1,8 @@
 # Copilot Bridge
 
-Copilot Web(copilot.microsoft.com)をPlaywrightで操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でCopilotを使えるようにする。
+Copilot Web(既定は会社アカウント向けの`m365.cloud.microsoft`、個人アカウントなら`copilot.microsoft.com`)をPlaywrightで操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でCopilotを使えるようにする。
 
-個人のMicrosoftアカウントでの個人利用を前提とした実装。詳細な仕様は元の設計書を参照。
+詳細な仕様は元の設計書を参照。
 
 ## 実装状況
 
@@ -97,7 +97,7 @@ models:
 
 | 変数 | 既定値 | 内容 |
 | --- | --- | --- |
-| `COPILOT_URL` | `https://copilot.microsoft.com/` | 開くURL |
+| `COPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL(個人アカウントの場合は`https://copilot.microsoft.com/`に変更する) |
 | `PROFILE_DIR` | `/data/profile` | ブラウザプロファイルの保存先 |
 | `CDP_PORT` | `9222` | 初回ログイン用のChrome DevTools Protocolポート |
 | `MODEL_NAME` | `copilot` | Ollama APIで見せるモデル名 |
@@ -126,4 +126,4 @@ uv run --extra dev pytest -q
 
 ## 注意
 
-個人利用専用。会社のアカウント・PC・ネットワークでは使わないこと。ポートは`127.0.0.1`のみに公開し、LANには公開しない。
+ポートは`127.0.0.1`のみに公開し、LANには公開しない。

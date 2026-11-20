@@ -9,7 +9,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(case_sensitive=False)
 
-    copilot_url: str = Field(default="https://copilot.microsoft.com/", alias="COPILOT_URL")
+    # m365.cloud.microsoft は組織(会社等)のMicrosoftアカウントでの
+    # Copilotの接続先。config/selectors.yaml のセレクタは個人向けの
+    # copilot.microsoft.com で確認したものなので、UI構造が違う場合は
+    # 再調査が必要(scripts/spike_explore.py 参照)。
+    copilot_url: str = Field(default="https://m365.cloud.microsoft/chat", alias="COPILOT_URL")
     profile_dir: Path = Field(default=Path("/data/profile"), alias="PROFILE_DIR")
     # 初回ログイン・CAPTCHA対応用。chrome://inspect から接続する
     # (VNCは使わない方針。127.0.0.1のみに公開すること)。
