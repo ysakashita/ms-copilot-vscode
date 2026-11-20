@@ -19,6 +19,8 @@ type HostToWebviewMessage =
   | { type: "clear" }
   | { type: "setBusy"; busy: boolean };
 
+type CodeBlockAction = "copy" | "insert" | "replace" | "newFile";
+
 const root = document.getElementById("root")!;
 root.innerHTML = `
   <div id="log"></div>
@@ -45,9 +47,47 @@ function appendMessage(role: "user" | "assistant", text: string): HTMLDivElement
   const el = document.createElement("div");
   el.className = `message ${role}`;
   el.innerHTML = md.render(text);
+  if (role === "assistant") {
+    enhanceCodeBlocks(el);
+  }
   logEl.appendChild(el);
   logEl.scrollTop = logEl.scrollHeight;
   return el;
+}
+
+/** Copilotの回答中のコードブロックに Copy/Insert/Replace/New File のツールバーを付ける。 */
+function enhanceCodeBlocks(container: HTMLElement): void {
+  container.querySelectorAll("pre > code").forEach((codeEl) => {
+    const pre = codeEl.parentElement as HTMLPreElement;
+    const code = codeEl.textContent ?? "";
+    const langMatch = /language-(\S+)/.exec(codeEl.className);
+    const language = langMatch ? langMatch[1] : "";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "code-block-wrapper";
+    pre.replaceWith(wrapper);
+
+    const toolbar = document.createElement("div");
+    toolbar.className = "code-toolbar";
+    const actions: { action: CodeBlockAction; label: string }[] = [
+      { action: "copy", label: "Copy" },
+      { action: "insert", label: "Insert" },
+      { action: "replace", label: "Replace Selection" },
+      { action: "newFile", label: "New File" },
+    ];
+    for (const { action, label } of actions) {
+      const btn = document.createElement("button");
+      btn.className = "code-action";
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        vscode.postMessage({ type: "codeBlockAction", action, code, language });
+      });
+      toolbar.appendChild(btn);
+    }
+
+    wrapper.appendChild(toolbar);
+    wrapper.appendChild(pre);
+  });
 }
 
 function setBusy(busy: boolean): void {
@@ -95,6 +135,7 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
       currentAssistantText += message.text;
       if (currentAssistantEl) {
         currentAssistantEl.innerHTML = md.render(currentAssistantText);
+        enhanceCodeBlocks(currentAssistantEl);
         logEl.scrollTop = logEl.scrollHeight;
       }
       break;

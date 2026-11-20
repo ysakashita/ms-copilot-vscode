@@ -69,6 +69,11 @@
           "type": "number",
           "default": 5,
           "description": "状態確認の間隔"
+        },
+        "copilotBridge.fixContextLines": {
+          "type": "number",
+          "default": 30,
+          "description": "エラー修正時に診断箇所の前後何行をCopilotへの指示に含めるか"
         }
       }
     }

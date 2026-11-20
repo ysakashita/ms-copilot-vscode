@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { ChatViewProvider } from "./chatView";
 import { startServer, stopServer, showLogs } from "./commands";
-import { registerEditCommand } from "./edit";
+import { createEditContentProvider, registerEditCommand, registerFixCommand } from "./edit";
 import { StatusBarManager } from "./status";
 
 function getConfig() {
@@ -14,7 +14,8 @@ function makeClient(): BridgeClient {
 }
 
 export function activate(context: vscode.ExtensionContext): void {
-  const chatViewProvider = new ChatViewProvider(context.extensionUri, makeClient);
+  const editProvider = createEditContentProvider(context);
+  const chatViewProvider = new ChatViewProvider(context.extensionUri, makeClient, editProvider);
   const statusBar = new StatusBarManager(
     makeClient,
     () => getConfig().get<number>("pollIntervalSec", 5)
@@ -32,7 +33,14 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("copilotBridge.statusMenu", () => statusBar.showMenu())
   );
 
-  registerEditCommand(context, makeClient, () => getConfig().get<string>("model", "copilot"));
+  registerEditCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "copilot"));
+  registerFixCommand(
+    context,
+    editProvider,
+    makeClient,
+    () => getConfig().get<string>("model", "copilot"),
+    () => getConfig().get<number>("fixContextLines", 30)
+  );
 }
 
 export function deactivate(): void {}

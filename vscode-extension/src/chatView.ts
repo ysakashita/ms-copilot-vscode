@@ -2,11 +2,15 @@
 
 import * as vscode from "vscode";
 import { BridgeClient, ChatMessage } from "./api";
+import { EditContentProvider, showDiffAndApply } from "./edit";
+
+type CodeBlockAction = "copy" | "insert" | "replace" | "newFile";
 
 type WebviewToHostMessage =
   | { type: "send"; text: string }
   | { type: "stop" }
-  | { type: "newChat" };
+  | { type: "newChat" }
+  | { type: "codeBlockAction"; action: CodeBlockAction; code: string; language: string };
 
 export class ChatViewProvider implements vscode.WebviewViewProvider {
   private view: vscode.WebviewView | undefined;
@@ -15,7 +19,8 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
 
   constructor(
     private readonly extensionUri: vscode.Uri,
-    private readonly client: () => BridgeClient
+    private readonly client: () => BridgeClient,
+    private readonly editProvider: EditContentProvider
   ) {}
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {
@@ -37,8 +42,51 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
         case "newChat":
           this.handleNewChat();
           break;
+        case "codeBlockAction":
+          void this.handleCodeBlockAction(message.action, message.code, message.language);
+          break;
       }
     });
+  }
+
+  private async handleCodeBlockAction(action: CodeBlockAction, code: string, language: string): Promise<void> {
+    switch (action) {
+      case "copy":
+        await vscode.env.clipboard.writeText(code);
+        break;
+      case "insert": {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor) {
+          vscode.window.showWarningMessage("Copilot Bridge: No active editor to insert into.");
+          return;
+        }
+        await editor.edit((editBuilder) => {
+          editBuilder.insert(editor.selection.active, code);
+        });
+        break;
+      }
+      case "replace": {
+        const editor = vscode.window.activeTextEditor;
+        if (!editor || editor.selection.isEmpty) {
+          vscode.window.showWarningMessage("Copilot Bridge: Select some code to replace first.");
+          return;
+        }
+        const fileName = vscode.workspace.asRelativePath(editor.document.uri);
+        await showDiffAndApply(
+          this.editProvider,
+          editor.document,
+          editor.selection,
+          code,
+          `Copilot Edit: ${fileName}`
+        );
+        break;
+      }
+      case "newFile": {
+        const doc = await vscode.workspace.openTextDocument({ content: code, language: language || undefined });
+        await vscode.window.showTextDocument(doc);
+        break;
+      }
+    }
   }
 
   private systemPrompt(): string {
@@ -123,6 +171,25 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     border-radius: 4px;
   }
   .message code { font-family: var(--vscode-editor-font-family); }
+  .code-block-wrapper { position: relative; margin: 8px 0; }
+  .code-toolbar {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+    margin-bottom: 2px;
+  }
+  .code-toolbar .code-action {
+    background: var(--vscode-button-secondaryBackground, var(--vscode-button-background));
+    color: var(--vscode-button-secondaryForeground, var(--vscode-button-foreground));
+    border: none;
+    padding: 2px 8px;
+    font-size: 0.85em;
+    cursor: pointer;
+  }
+  .code-toolbar .code-action:hover {
+    background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
+  }
+  .code-block-wrapper pre { margin: 0; }
   #composer { border-top: 1px solid var(--vscode-widget-border); padding: 8px; }
   #input {
     width: 100%;
