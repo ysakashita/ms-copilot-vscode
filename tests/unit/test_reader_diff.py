@@ -69,8 +69,8 @@ def _mscopilot_code_block_html(lang: str, lines: list[str]) -> str:
 
 
 async def test_streaming_code_block_is_not_split_mid_formation():
-    """実際に発生した不具合の再現:コードブロックが唯一の内容のとき、
-    言語名や中身が表示し終わる前に千切れた状態で確定しないこと。"""
+    """コードブロックが唯一の内容のとき、言語名や中身が表示し終わる前に
+    千切れた状態で確定しないこと。"""
     sent = ""
     collected = ""
 

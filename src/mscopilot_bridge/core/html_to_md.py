@@ -9,7 +9,7 @@ _HEADING_NAMES = {f"h{i}" for i in range(1, 7)}
 
 
 #: MS Copilot Web(M365 Copilot UI)のコードブロックは <pre><code> ではなく、
-#: 独自の仮想化コードエディタ(scripts/spike_explore.py で保存した実データで確認)。
+#: 独自の仮想化コードエディタになっている。
 #: 言語名は [data-testid="one-copilot-code-identity"] の中のテキスト、
 #: 各行は [data-line-index] を持つ要素に入っている。
 _MSCOPILOT_CODE_BLOCK_CLASS = "scriptor-component-code-block"

@@ -21,8 +21,7 @@ logger = logging.getLogger(__name__)
 class MSCopilotDriver:
     """ブラウザの起動・終了、ログイン判定、新しい会話の開始、プロンプト送信、生成停止。
 
-    画面セレクタは Selectors(config/selectors.yaml)から読み込む。実際の
-    MS Copilot Web(2026-11-17時点)で動作確認済み。
+    画面セレクタは Selectors(config/selectors.yaml)から読み込む。
     """
 
     def __init__(
@@ -50,7 +49,7 @@ class MSCopilotDriver:
     async def start(self) -> None:
         # selectors.yaml の一部は日本語のaria-label前提のため、ブラウザの
         # 表示言語をOSのロケール設定によらず日本語に固定する(そうしないと
-        # MS CopilotのUIが英語になり、セレクタが見つからなくなることがあった)。
+        # MS CopilotのUIが英語になり、セレクタが見つからなくなる)。
         self._playwright = await async_playwright().start()
         self._context = await self._playwright.chromium.launch_persistent_context(
             self._profile_dir,
@@ -66,7 +65,6 @@ class MSCopilotDriver:
     async def _dismiss_landing_page_if_present(self) -> None:
         """copilot.microsoft.com はログイン済みでも、まず宣伝用のランディング
         ページ(「Sign in」ボタンのあるページ)を経由することがある。
-        スパイク調査時は人が手動でこのボタンを押していたため気づかなかった。
         ログイン済みであればクリックするだけでチャット画面へ戻れるはず。
         """
         if self._page is None:
@@ -126,7 +124,7 @@ class MSCopilotDriver:
         # 送信と送信の間に最低 MIN_INTERVAL_S は空ける。連打による利用制限の
         # リスクを避けるためだけでなく、前回の回答が終わった直後はMS Copilot側
         # の後処理(出典表示の確定など)がまだ終わっておらず、送信ボタンが
-        # 見た目は押せても反応しない瞬間があることが分かったため。
+        # 見た目は押せても反応しない瞬間があるため。
         await self._wait_for_min_interval()
 
         status = await self.status()
@@ -140,8 +138,8 @@ class MSCopilotDriver:
             input_box = self._page.locator(self._selectors.input).first
             await input_box.click()
             await input_box.fill(prompt)
-            # Enterキーでの送信は会話の続き(2通目以降)では効かないことが
-            # あった(文字が入るだけで送信されない)。文字を入れた後にだけ
+            # Enterキーでの送信は会話の続き(2通目以降)では効かない
+            # (文字が入るだけで送信されない)。文字を入れた後にだけ
             # 現れる送信ボタンを明示的にクリックする。
             send_button = self._page.locator(self._selectors.send_button).first
             await send_button.wait_for(state="visible", timeout=5_000)

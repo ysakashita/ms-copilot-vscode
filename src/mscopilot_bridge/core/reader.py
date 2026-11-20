@@ -32,8 +32,8 @@ class ResponseReader:
         self._timeout_s = response_timeout_s
         # 本文(テキスト)が stable_ms 変化しなくなった後も、MS Copilot側では
         # 出典表示や評価ボタンの確定といった後処理がまだ続いていることが
-        # あり、その間に次のメッセージを送ると送信ボタンが反応しないことが
-        # 判明した。完了を返す前に少し待って、この後処理が終わるのを待つ。
+        # あり、その間に次のメッセージを送ると送信ボタンが反応しない。
+        # 完了を返す前に少し待って、この後処理が終わるのを待つ。
         self._settle_delay_s = settle_delay_s
 
     async def stream(self, answer_locator: Locator, stop_button_locator: Locator) -> AsyncIterator[str]:

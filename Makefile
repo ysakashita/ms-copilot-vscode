@@ -2,6 +2,10 @@
 
 .DEFAULT_GOAL := help
 
+# uvが無い場合は PYTHON (既定: python3, 3.11以上) で venv を作って動かす。
+# 例: make setup-python PYTHON=/opt/homebrew/bin/python3.12
+PYTHON ?= python3
+
 help:
 	@echo "make setup              - Python依存関係 + Playwright Chromium + VS Code拡張のnpm依存関係を一括インストール"
 	@echo "make test               - Pythonのテストを実行(ブラウザなし)"
@@ -12,12 +16,20 @@ help:
 	@echo "make server             - ブリッジサーバーを起動(既定では \$$HOME/.spike-profile を使用)"
 	@echo "make login              - 初回ログイン(scripts/spike_explore.py)"
 	@echo "make clean              - ビルド成果物を削除"
+	@echo ""
+	@echo "uv (https://docs.astral.sh/uv/) があれば使うが、無くても PYTHON=$(PYTHON) (3.11以上) + pip で動く"
 
 setup: setup-python setup-extension
 
 setup-python:
-	uv sync --extra dev
-	uv run --extra dev playwright install chromium
+	@if command -v uv >/dev/null 2>&1; then \
+		uv sync --extra dev; \
+	else \
+		$(PYTHON) -m venv .venv; \
+		.venv/bin/pip install --upgrade pip; \
+		.venv/bin/pip install -e ".[dev]"; \
+	fi
+	.venv/bin/playwright install chromium
 
 setup-extension: vscode-extension/node_modules
 
@@ -25,7 +37,7 @@ vscode-extension/node_modules:
 	cd vscode-extension && npm install
 
 test:
-	uv run --extra dev pytest -q
+	.venv/bin/pytest -q
 
 build-extension: vscode-extension/node_modules
 	cd vscode-extension && npm run build
@@ -39,10 +51,10 @@ install-extension: package-extension
 extension: install-extension
 
 server:
-	uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
+	.venv/bin/uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
 
 login:
-	uv run python scripts/spike_explore.py
+	.venv/bin/python scripts/spike_explore.py
 
 clean:
 	rm -rf vscode-extension/dist vscode-extension/*.vsix
