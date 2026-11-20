@@ -1,13 +1,21 @@
 """Step1: Copilot Web の画面調査用スパイクスクリプト(使い捨て)。
 
-このスクリプトは Claude では実行できません(個人のMicrosoftアカウントへの
+このスクリプトは Claude では実行できません(Microsoftアカウントへの
 ログインとCAPTCHA対応が必要なため)。手元の環境で実行してください。
+
+CLI(cli.py)やサーバーはログイン判定を10秒ほどしか待たないため、
+初回ログイン(特にパスワード入力に時間がかかる会社アカウントのEntra ID
+認証)はこのスクリプトで先に済ませておくこと。そうしないと入力途中で
+ブラウザが閉じられてしまう。
 
 使い方:
     uv run --extra dev playwright install chromium   # 初回のみ
     uv run python scripts/spike_explore.py
+    # 会社アカウント(m365.cloud.microsoft)を試す場合:
+    COPILOT_URL=https://m365.cloud.microsoft/chat PROFILE_DIR=.work-profile \
+      uv run python scripts/spike_explore.py
 
-1. ブラウザが開くので、画面上で個人のMicrosoftアカウントにログインしてください。
+1. ブラウザが開くので、画面上でMicrosoftアカウントにログインしてください。
 2. ターミナルで Enter を押すと、6種類のセレクタ候補を探して件数を表示します。
 3. 質問を1つ入力すると、Copilotに送信し、回答が落ち着くのを待ってから
    回答全体のHTMLとスクリーンショットを tests/fixtures/ に保存します。
@@ -20,14 +28,20 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 from playwright.async_api import Page, async_playwright
 
-COPILOT_URL = "https://copilot.microsoft.com/"
-PROFILE_DIR = Path(".spike-profile")
+# 会社アカウント(m365.cloud.microsoft)を試す場合は、実行時に
+# COPILOT_URL / PROFILE_DIR を環境変数で指定する(個人アカウントの
+# プロファイルと混ぜないよう、PROFILE_DIRは別名にすること)。
+#   COPILOT_URL=https://m365.cloud.microsoft/chat PROFILE_DIR=.work-profile \
+#     uv run python scripts/spike_explore.py
+COPILOT_URL = os.environ.get("COPILOT_URL", "https://copilot.microsoft.com/")
+PROFILE_DIR = Path(os.environ.get("PROFILE_DIR", ".spike-profile"))
 FIXTURES_DIR = Path("tests/fixtures")
 
 # config/selectors.yaml の6種類に対応する候補。実際の画面で件数を確認し、
