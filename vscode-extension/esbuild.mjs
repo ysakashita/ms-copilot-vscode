@@ -2,7 +2,7 @@ import * as esbuild from "esbuild";
 
 const watch = process.argv.includes("--watch");
 
-const extensionCtx = await esbuild.context({
+const extensionOptions = {
   entryPoints: ["src/extension.ts"],
   bundle: true,
   outfile: "dist/extension.js",
@@ -11,9 +11,9 @@ const extensionCtx = await esbuild.context({
   platform: "node",
   sourcemap: true,
   minify: !watch,
-});
+};
 
-const webviewCtx = await esbuild.context({
+const webviewOptions = {
   entryPoints: ["src/webview/main.ts"],
   bundle: true,
   outfile: "dist/webview.js",
@@ -21,15 +21,18 @@ const webviewCtx = await esbuild.context({
   platform: "browser",
   sourcemap: true,
   minify: !watch,
-});
+};
 
 if (watch) {
+  // watch は常駐プロセス(context API)が必要なので、こちらでのみ使う。
+  const extensionCtx = await esbuild.context(extensionOptions);
+  const webviewCtx = await esbuild.context(webviewOptions);
   await extensionCtx.watch();
   await webviewCtx.watch();
   console.log("watching...");
 } else {
-  await extensionCtx.rebuild();
-  await webviewCtx.rebuild();
-  await extensionCtx.dispose();
-  await webviewCtx.dispose();
+  // 1回限りのビルドは、常駐プロセスを作らない build() を使う
+  // (環境によっては context() が固まることがあったため)。
+  await esbuild.build(extensionOptions);
+  await esbuild.build(webviewOptions);
 }
