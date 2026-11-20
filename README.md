@@ -54,6 +54,37 @@ make server
 
 `cli.py`は実行のたびにブラウザを新規起動・終了する。認証方式の都合で起動のたびに手動対応が必要になることがあるため、継続して使う場合はサーバーを起動したままにして、`curl`等でリクエストを送る運用にする。
 
+## 専用VS Code拡張
+
+`vscode-extension/` にある、このブリッジ専用のVS Code拡張。Continueを使わなくても、これだけでサーバーの起動からチャット・編集まで一通り行える。
+
+機能:
+
+- サイドバーのチャット(ストリーミング表示、Markdown整形)
+- ステータスバーからのサーバー起動・停止・ログ表示
+- コードを選択して指示を送る編集モード(差分を表示してApply/Discard)
+- チャットの回答中のコードブロックに付くCopy/Insert/Replace Selection/New Fileボタン
+- エディタの診断(赤波線)に対する「Fix with MS Copilot」のクイックフィックス(電球メニュー)
+
+インストール:
+
+```bash
+make extension
+```
+
+`npm install` → ビルド(tsc) → `.vsix`パッケージ化 → `code --install-extension`までを一括で行う(`uv`は不要)。インストール後はVS Codeのウィンドウをリロードすれば、左のアクティビティバーに「MS Copilot」アイコンが表示される。コードを変更した場合は同じコマンドで再インストールできる。
+
+主な設定(VS Codeの設定で`msCopilotBridge.*`):
+
+| 設定 | 既定値 | 内容 |
+| --- | --- | --- |
+| `msCopilotBridge.apiBase` | `http://localhost:11434` | ブリッジのURL |
+| `msCopilotBridge.model` | `mscopilot` | `/api/chat`に渡すモデル名 |
+| `msCopilotBridge.systemPrompt` | (日本語で答える指示) | 会話の先頭に付けるsystemメッセージ |
+| `msCopilotBridge.bridgeDir` | (空欄) | ブリッジ(`pyproject.toml`があるフォルダ)。空欄ならワークスペースのルート |
+| `msCopilotBridge.profileDir` | (空欄) | サーバー起動時に`PROFILE_DIR`として渡す値。空欄ならサーバー側の既定値を使う |
+| `msCopilotBridge.fixContextLines` | `30` | エラー修正時に診断箇所の前後何行をMS Copilotへの指示に含めるか |
+
 ## Continueとの連携
 
 `~/.continue/config.yaml`:
