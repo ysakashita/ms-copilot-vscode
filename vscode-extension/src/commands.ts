@@ -1,2 +1,62 @@
-// TODO: 統合ターミナルで docker compose up -d / down / logs -f を実行
-export {};
+// 統合ターミナルでサーバーを起動・停止・表示する
+
+import * as vscode from "vscode";
+
+const TERMINAL_NAME = "Copilot Bridge";
+
+function getConfig() {
+  return vscode.workspace.getConfiguration("copilotBridge");
+}
+
+function portFromApiBase(apiBase: string): string {
+  try {
+    const url = new URL(apiBase);
+    return url.port || "80";
+  } catch {
+    return "11434";
+  }
+}
+
+function findTerminal(): vscode.Terminal | undefined {
+  return vscode.window.terminals.find((t) => t.name === TERMINAL_NAME);
+}
+
+export function startServer(): void {
+  const config = getConfig();
+  const bridgeDir = config.get<string>("bridgeDir", "");
+  const profileDir = config.get<string>("profileDir", ".spike-profile");
+  const apiBase = config.get<string>("apiBase", "http://localhost:11434");
+  const port = portFromApiBase(apiBase);
+
+  let terminal = findTerminal();
+  if (!terminal) {
+    terminal = vscode.window.createTerminal({ name: TERMINAL_NAME });
+  }
+  terminal.show();
+
+  if (bridgeDir) {
+    terminal.sendText(`cd "${bridgeDir}"`);
+  }
+  terminal.sendText(
+    `PROFILE_DIR="${profileDir}" uv run uvicorn copilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
+  );
+}
+
+export function stopServer(): void {
+  const terminal = findTerminal();
+  if (!terminal) {
+    vscode.window.showInformationMessage("Copilot Bridge: サーバーは起動していません");
+    return;
+  }
+  // uvicornをCtrl+Cで止める(ターミナル自体は残す)
+  terminal.sendText("", false);
+}
+
+export function showLogs(): void {
+  const terminal = findTerminal();
+  if (!terminal) {
+    vscode.window.showInformationMessage("Copilot Bridge: サーバーは起動していません");
+    return;
+  }
+  terminal.show();
+}

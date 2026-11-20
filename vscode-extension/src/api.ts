@@ -1,4 +1,4 @@
-// TODO: /api/chat の NDJSON ストリームを読むクライアント、/healthz、/bridge/reset
+// /api/chat の NDJSON ストリームを読むクライアント、/healthz、/bridge/reset
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -15,14 +15,66 @@ export class BridgeClient {
   constructor(private readonly apiBase: string) {}
 
   async healthz(): Promise<HealthStatus> {
-    throw new Error("TODO: not implemented");
+    const resp = await fetch(`${this.apiBase}/healthz`);
+    if (!resp.ok) {
+      throw new Error(`healthz failed: ${resp.status}`);
+    }
+    return (await resp.json()) as HealthStatus;
   }
 
   async resetConversation(): Promise<void> {
-    throw new Error("TODO: not implemented");
+    const resp = await fetch(`${this.apiBase}/bridge/reset`, { method: "POST" });
+    if (!resp.ok) {
+      throw new Error(`reset failed: ${resp.status}`);
+    }
   }
 
-  async *chat(_messages: ChatMessage[], _signal?: AbortSignal): AsyncGenerator<string> {
-    throw new Error("TODO: not implemented");
+  /** 増えた分のテキストを順に返す。サーバーがエラー行を送ってきたら例外を投げる。 */
+  async *chat(model: string, messages: ChatMessage[], signal?: AbortSignal): AsyncGenerator<string> {
+    const resp = await fetch(`${this.apiBase}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages, stream: true }),
+      signal,
+    });
+    if (!resp.ok || !resp.body) {
+      throw new Error(`chat failed: ${resp.status}`);
+    }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) {
+          break;
+        }
+        buffer += decoder.decode(value, { stream: true });
+
+        let newlineIndex: number;
+        while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+          const line = buffer.slice(0, newlineIndex);
+          buffer = buffer.slice(newlineIndex + 1);
+          if (!line.trim()) {
+            continue;
+          }
+          const parsed = JSON.parse(line);
+          if (parsed.error) {
+            throw new Error(parsed.error);
+          }
+          const content: string | undefined = parsed.message?.content;
+          if (content) {
+            yield content;
+          }
+          if (parsed.done) {
+            return;
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
   }
 }

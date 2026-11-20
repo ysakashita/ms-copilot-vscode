@@ -2,7 +2,7 @@ import * as esbuild from "esbuild";
 
 const watch = process.argv.includes("--watch");
 
-const ctx = await esbuild.context({
+const extensionCtx = await esbuild.context({
   entryPoints: ["src/extension.ts"],
   bundle: true,
   outfile: "dist/extension.js",
@@ -13,10 +13,23 @@ const ctx = await esbuild.context({
   minify: !watch,
 });
 
+const webviewCtx = await esbuild.context({
+  entryPoints: ["src/webview/main.ts"],
+  bundle: true,
+  outfile: "dist/webview.js",
+  format: "iife",
+  platform: "browser",
+  sourcemap: true,
+  minify: !watch,
+});
+
 if (watch) {
-  await ctx.watch();
+  await extensionCtx.watch();
+  await webviewCtx.watch();
   console.log("watching...");
 } else {
-  await ctx.rebuild();
-  await ctx.dispose();
+  await extensionCtx.rebuild();
+  await webviewCtx.rebuild();
+  await extensionCtx.dispose();
+  await webviewCtx.dispose();
 }

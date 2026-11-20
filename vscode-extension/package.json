@@ -13,8 +13,8 @@
   "contributes": {
     "commands": [
       { "command": "copilotBridge.openChat", "title": "Copilot Bridge: チャットを開く" },
-      { "command": "copilotBridge.startContainer", "title": "Copilot Bridge: コンテナを起動" },
-      { "command": "copilotBridge.stopContainer", "title": "Copilot Bridge: コンテナを停止" },
+      { "command": "copilotBridge.startServer", "title": "Copilot Bridge: サーバーを起動" },
+      { "command": "copilotBridge.stopServer", "title": "Copilot Bridge: サーバーを停止" },
       { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: ログを表示" }
     ],
     "viewsContainers": {
@@ -45,31 +45,15 @@
           "default": "日本語で答えてください。コードは言語名付きのコードブロックで書いてください。",
           "description": "会話の先頭に付けるsystemメッセージ"
         },
-        "copilotBridge.maxAttachChars": {
-          "type": "number",
-          "default": 8000,
-          "description": "添付できる最大文字数"
-        },
-        "copilotBridge.fixContextLines": {
-          "type": "number",
-          "default": 30,
-          "description": "エラー修正で前後に付ける行数"
-        },
-        "copilotBridge.novncUrl": {
-          "type": "string",
-          "default": "http://localhost:6080/vnc.html?autoconnect=1",
-          "description": "ログイン画面のURL"
-        },
-        "copilotBridge.openLoginIn": {
-          "type": "string",
-          "enum": ["simpleBrowser", "external"],
-          "default": "simpleBrowser",
-          "description": "ログイン画面を開く方法"
-        },
-        "copilotBridge.composeDir": {
+        "copilotBridge.bridgeDir": {
           "type": "string",
           "default": "",
-          "description": "compose.yaml があるフォルダ(空欄=ワークスペース)"
+          "description": "ブリッジ(pyproject.toml があるフォルダ)。空欄ならワークスペースのルート"
+        },
+        "copilotBridge.profileDir": {
+          "type": "string",
+          "default": ".spike-profile",
+          "description": "サーバー起動時に PROFILE_DIR として渡す値"
         },
         "copilotBridge.pollIntervalSec": {
           "type": "number",
@@ -87,6 +71,7 @@
     "test": "echo \"TODO: add tests\""
   },
   "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.90.0",
     "@vscode/vsce": "^3.0.0",
