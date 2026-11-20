@@ -3,6 +3,7 @@
   "displayName": "MS Copilot Bridge",
   "description": "MS Copilot Web を Ollama 互換ブリッジ経由で VS Code から使うための拡張機能",
   "version": "0.1.0",
+  "publisher": "ysakashita",
   "private": true,
   "engines": {
     "vscode": "^1.90.0"
