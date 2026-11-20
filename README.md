@@ -38,10 +38,30 @@ Copilot Web(既定は会社アカウント向けの`m365.cloud.microsoft`、個�
 
 ```bash
 uv run --extra dev playwright install chromium   # 初回のみ
-PROFILE_DIR=.spike-profile uv run python -m copilot_bridge.cli "質問文"
 ```
 
-初回はブラウザが開くので、画面上でMicrosoftアカウントにログインする。以降は`.spike-profile`にログイン状態が残る。
+### 初回ログイン(必ず先にこちらを実行する)
+
+`cli.py`やサーバーはログイン判定を10秒ほどしか待たずに失敗してブラウザを閉じてしまうため、**初回ログイン(特に会社アカウントのEntra ID認証でパスワード入力やMFAに時間がかかる場合)に使うと、入力の途中でブラウザが落ちる**。初回ログインは必ず`scripts/spike_explore.py`で行うこと(タイムアウトせず、Enterキーを押すまで待ち続ける)。
+
+```bash
+# 個人アカウント(copilot.microsoft.com)
+PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
+
+# 会社アカウント(m365.cloud.microsoft) — 個人用プロファイルと混ざらないよう別名にする
+COPILOT_URL=https://m365.cloud.microsoft/chat PROFILE_DIR=.work-profile \
+  uv run python scripts/spike_explore.py
+```
+
+ブラウザが開いたらログインを済ませ、ターミナルで「ログインを終えたら Enter」のところでEnterを押す。以降は同じ`PROFILE_DIR`にログイン状態が残るので、ログインが終わったら質問を送らずに空欄Enter→Enterで終了してよい。
+
+### 通常の動作確認
+
+ログイン済みのプロファイルができたら、`cli.py`やサーバーが使える。
+
+```bash
+PROFILE_DIR=.spike-profile uv run python -m copilot_bridge.cli "質問文"
+```
 
 サーバーとして起動する場合:
 
