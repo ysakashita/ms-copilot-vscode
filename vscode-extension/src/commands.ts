@@ -45,7 +45,7 @@ export function startServer(): void {
 export function stopServer(): void {
   const terminal = findTerminal();
   if (!terminal) {
-    vscode.window.showInformationMessage("Copilot Bridge: サーバーは起動していません");
+    vscode.window.showInformationMessage("Copilot Bridge: Server is not running");
     return;
   }
   // uvicornをCtrl+Cで止める(ターミナル自体は残す)
@@ -55,7 +55,7 @@ export function stopServer(): void {
 export function showLogs(): void {
   const terminal = findTerminal();
   if (!terminal) {
-    vscode.window.showInformationMessage("Copilot Bridge: サーバーは起動していません");
+    vscode.window.showInformationMessage("Copilot Bridge: Server is not running");
     return;
   }
   terminal.show();

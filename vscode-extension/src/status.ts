@@ -7,11 +7,11 @@ import { startServer, stopServer, showLogs } from "./commands";
 type DisplayState = HealthStatus["status"] | "UNREACHABLE";
 
 const LABELS: Record<DisplayState, string> = {
-  READY: "$(check) Copilot: READY",
-  BUSY: "$(sync~spin) Copilot: 応答中",
-  LOGIN_REQUIRED: "$(warning) Copilot: ログインが必要",
-  ERROR: "$(error) Copilot: エラー",
-  UNREACHABLE: "$(circle-slash) Copilot: 停止中",
+  READY: "$(check) Copilot: Ready",
+  BUSY: "$(sync~spin) Copilot: Busy",
+  LOGIN_REQUIRED: "$(warning) Copilot: Login required",
+  ERROR: "$(error) Copilot: Error",
+  UNREACHABLE: "$(circle-slash) Copilot: Stopped",
 };
 
 export class StatusBarManager implements vscode.Disposable {
@@ -47,7 +47,7 @@ export class StatusBarManager implements vscode.Disposable {
     this.item.text = LABELS[state];
     if (state === "LOGIN_REQUIRED" && this.lastState !== "LOGIN_REQUIRED") {
       vscode.window.showWarningMessage(
-        "Copilot Bridge: ログインが必要です。サーバー起動時に開いたブラウザでログインしてください。"
+        "Copilot Bridge: Login required. Please log in in the browser window that opened when the server started."
       );
     }
     this.lastState = state;
