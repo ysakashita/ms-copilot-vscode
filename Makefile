@@ -19,13 +19,15 @@ setup-python:
 	uv sync --extra dev
 	uv run --extra dev playwright install chromium
 
-setup-extension:
+setup-extension: vscode-extension/node_modules
+
+vscode-extension/node_modules:
 	cd vscode-extension && npm install
 
 test:
 	uv run --extra dev pytest -q
 
-build-extension:
+build-extension: vscode-extension/node_modules
 	cd vscode-extension && npm run build
 
 package-extension: build-extension
