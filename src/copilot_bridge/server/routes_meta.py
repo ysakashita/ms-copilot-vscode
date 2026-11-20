@@ -43,8 +43,9 @@ async def tags(request: Request) -> TagsResponse:
 @router.post("/api/show", response_model=ShowResponse)
 async def show(body: ShowRequest, request: Request) -> ShowResponse:
     settings = request.app.state.settings
-    if body.model != settings.model_name:
-        raise HTTPException(status_code=404, detail=f'model "{body.model}" not found')
+    model_name = body.model_or_name
+    if model_name != settings.model_name:
+        raise HTTPException(status_code=404, detail=f'model "{model_name}" not found')
     return ShowResponse(
         model_info={"general.context_length": settings.context_length},
         details=ModelDetails(),

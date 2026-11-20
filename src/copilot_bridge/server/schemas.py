@@ -59,7 +59,14 @@ class GenerateResponse(BaseModel):
 
 
 class ShowRequest(BaseModel):
-    model: str
+    # Ollamaクライアントによっては "model" ではなく "name" を使うため、
+    # どちらでも受け取れるようにする(422対策)。
+    model: str | None = None
+    name: str | None = None
+
+    @property
+    def model_or_name(self) -> str | None:
+        return self.model or self.name
 
 
 class ModelDetails(BaseModel):

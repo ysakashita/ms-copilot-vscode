@@ -28,6 +28,12 @@ async def test_show_unknown_model(client):
     assert resp.status_code == 404
 
 
+async def test_show_accepts_name_field(client):
+    """一部のOllamaクライアントは "model" ではなく "name" を送ってくる。"""
+    resp = await client.post("/api/show", json={"name": "copilot"})
+    assert resp.status_code == 200
+
+
 async def test_healthz(client):
     resp = await client.get("/healthz")
     body = resp.json()
