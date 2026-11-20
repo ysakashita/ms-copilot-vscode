@@ -6,6 +6,10 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _default_profile_dir() -> Path:
+    return Path.home() / ".spike-profile"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(case_sensitive=False)
 
@@ -14,7 +18,9 @@ class Settings(BaseSettings):
     # copilot.microsoft.com で確認したものなので、UI構造が違う場合は
     # 再調査が必要(scripts/spike_explore.py 参照)。
     mscopilot_url: str = Field(default="https://m365.cloud.microsoft/chat", alias="MSCOPILOT_URL")
-    profile_dir: Path = Field(default=Path("/data/profile"), alias="PROFILE_DIR")
+    # 既定では $HOME/.spike-profile を使う。別アカウント等で切り替えたい
+    # ときだけ PROFILE_DIR 環境変数で明示的に指定する。
+    profile_dir: Path = Field(default_factory=_default_profile_dir, alias="PROFILE_DIR")
     model_name: str = Field(default="mscopilot", alias="MODEL_NAME")
     context_length: int = Field(default=32000, alias="CONTEXT_LENGTH")
     max_input_chars: int = Field(default=10000, alias="MAX_INPUT_CHARS")

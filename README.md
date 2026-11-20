@@ -42,10 +42,10 @@ uv run --extra dev playwright install chromium   # 初回のみ
 `cli.py`やサーバーはログイン判定を10秒ほどしか待たずに失敗してブラウザを閉じてしまうため、**初回ログイン(パスワード入力やMFAに時間がかかる場合)に使うと、入力の途中でブラウザが落ちる**。初回ログインは必ず`scripts/spike_explore.py`で行うこと(タイムアウトせず、Enterキーを押すまで待ち続ける)。
 
 ```bash
-PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
+uv run python scripts/spike_explore.py
 ```
 
-`MSCOPILOT_URL`を指定しない場合は既定値(`https://m365.cloud.microsoft/chat`)が使われる。別のURL・アカウントを使う場合は`MSCOPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
+`MSCOPILOT_URL`・`PROFILE_DIR`を指定しない場合は既定値(それぞれ`https://m365.cloud.microsoft/chat`・`$HOME/.spike-profile`)が使われる。別のURL・アカウントを使う場合は`MSCOPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
 
 ブラウザが開いたらログインを済ませ、ターミナルで「ログインを終えたら Enter」のところでEnterを押す。以降は同じ`PROFILE_DIR`にログイン状態が残るので、ログインが終わったら質問を送らずに空欄Enter→Enterで終了してよい。
 
@@ -54,14 +54,16 @@ PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
 ログイン済みのプロファイルができたら、`cli.py`やサーバーが使える。
 
 ```bash
-PROFILE_DIR=.spike-profile uv run python -m mscopilot_bridge.cli "質問文"
+uv run python -m mscopilot_bridge.cli "質問文"
 ```
 
 サーバーとして起動する場合:
 
 ```bash
-PROFILE_DIR=.spike-profile uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
+uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
 ```
+
+(`make server`でも同じことができる。別のプロファイルを使う場合のみ`PROFILE_DIR`を指定する。)
 
 `LOG_LEVEL=DEBUG`を付けると、リクエストごとのプロンプト・回答本文もログに出る(個人のコードが残るため通常は付けない)。
 
@@ -93,7 +95,7 @@ models:
 | 変数 | 既定値 | 内容 |
 | --- | --- | --- |
 | `MSCOPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL |
-| `PROFILE_DIR` | `/data/profile` | ブラウザプロファイルの保存先 |
+| `PROFILE_DIR` | `$HOME/.spike-profile` | ブラウザプロファイルの保存先 |
 | `MODEL_NAME` | `mscopilot` | Ollama APIで見せるモデル名 |
 | `CONTEXT_LENGTH` | `32000` | `/api/show`で返すコンテキスト長 |
 | `MAX_INPUT_CHARS` | `10000` | 1回の送信で許す最大文字数 |

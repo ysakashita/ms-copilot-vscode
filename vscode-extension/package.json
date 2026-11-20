@@ -63,8 +63,8 @@
         },
         "msCopilotBridge.profileDir": {
           "type": "string",
-          "default": ".spike-profile",
-          "description": "サーバー起動時に PROFILE_DIR として渡す値"
+          "default": "",
+          "description": "サーバー起動時に PROFILE_DIR として渡す値。空欄ならサーバー側の既定値($HOME/.spike-profile)を使う"
         },
         "msCopilotBridge.pollIntervalSec": {
           "type": "number",

@@ -9,7 +9,7 @@ help:
 	@echo "make package-extension  - VS Code拡張を .vsix にパッケージ化"
 	@echo "make install-extension  - 最新の .vsix を通常のExtentionとしてVS Codeにインストール"
 	@echo "make extension          - build/package/installをまとめて実行"
-	@echo "make server             - ブリッジサーバーを起動(PROFILE_DIR=.spike-profile)"
+	@echo "make server             - ブリッジサーバーを起動(既定では \$$HOME/.spike-profile を使用)"
 	@echo "make login              - 初回ログイン(scripts/spike_explore.py)"
 	@echo "make clean              - ビルド成果物を削除"
 
@@ -37,10 +37,10 @@ install-extension: package-extension
 extension: install-extension
 
 server:
-	PROFILE_DIR=.spike-profile uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
+	uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
 
 login:
-	PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
+	uv run python scripts/spike_explore.py
 
 clean:
 	rm -rf vscode-extension/dist vscode-extension/*.vsix

@@ -24,7 +24,7 @@ function findTerminal(): vscode.Terminal | undefined {
 export function startServer(): void {
   const config = getConfig();
   const bridgeDir = config.get<string>("bridgeDir", "");
-  const profileDir = config.get<string>("profileDir", ".spike-profile");
+  const profileDir = config.get<string>("profileDir", "");
   const apiBase = config.get<string>("apiBase", "http://localhost:11434");
   const port = portFromApiBase(apiBase);
 
@@ -37,8 +37,10 @@ export function startServer(): void {
   if (bridgeDir) {
     terminal.sendText(`cd "${bridgeDir}"`);
   }
+  // profileDirが空欄ならPROFILE_DIRを渡さず、サーバー側の既定値($HOME/.spike-profile)に任せる
+  const profilePrefix = profileDir ? `PROFILE_DIR="${profileDir}" ` : "";
   terminal.sendText(
-    `PROFILE_DIR="${profileDir}" uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
+    `${profilePrefix}uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
   );
 }
 
