@@ -2,10 +2,10 @@
 
 import * as vscode from "vscode";
 
-const TERMINAL_NAME = "Copilot Bridge";
+const TERMINAL_NAME = "MS Copilot Bridge";
 
 function getConfig() {
-  return vscode.workspace.getConfiguration("copilotBridge");
+  return vscode.workspace.getConfiguration("msCopilotBridge");
 }
 
 function portFromApiBase(apiBase: string): string {
@@ -38,14 +38,14 @@ export function startServer(): void {
     terminal.sendText(`cd "${bridgeDir}"`);
   }
   terminal.sendText(
-    `PROFILE_DIR="${profileDir}" uv run uvicorn copilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
+    `PROFILE_DIR="${profileDir}" uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
   );
 }
 
 export function stopServer(): void {
   const terminal = findTerminal();
   if (!terminal) {
-    vscode.window.showInformationMessage("Copilot Bridge: Server is not running");
+    vscode.window.showInformationMessage("MS Copilot Bridge: Server is not running");
     return;
   }
   // uvicornをCtrl+Cで止める(ターミナル自体は残す)
@@ -55,7 +55,7 @@ export function stopServer(): void {
 export function showLogs(): void {
   const terminal = findTerminal();
   if (!terminal) {
-    vscode.window.showInformationMessage("Copilot Bridge: Server is not running");
+    vscode.window.showInformationMessage("MS Copilot Bridge: Server is not running");
     return;
   }
   terminal.show();

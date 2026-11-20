@@ -7,7 +7,7 @@ from .prompt import PromptBuilder
 
 
 class ConversationManager:
-    """Ollamaの会話履歴とCopilotの会話の対応づけ。
+    """Ollamaの会話履歴とMS Copilotの会話の対応づけ。
 
     方式(b)「差分送信」を基本にし、合わないときは方式(a)「新規会話+履歴
     まとめ送信」に切り替える。

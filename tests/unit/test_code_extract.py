@@ -1,4 +1,4 @@
-from copilot_bridge.core.code_extract import (
+from mscopilot_bridge.core.code_extract import (
     append_edit_suffix,
     has_leading_code_fence,
     strip_leading_code_fence,

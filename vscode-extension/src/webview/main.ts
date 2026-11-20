@@ -55,7 +55,7 @@ function appendMessage(role: "user" | "assistant", text: string): HTMLDivElement
   return el;
 }
 
-/** Copilotの回答中のコードブロックに Copy/Insert/Replace/New File のツールバーを付ける。 */
+/** MS Copilotの回答中のコードブロックに Copy/Insert/Replace/New File のツールバーを付ける。 */
 function enhanceCodeBlocks(container: HTMLElement): void {
   container.querySelectorAll("pre > code").forEach((codeEl) => {
     const pre = codeEl.parentElement as HTMLPreElement;

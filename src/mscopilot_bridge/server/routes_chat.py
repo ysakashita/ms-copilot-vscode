@@ -17,7 +17,7 @@ from ..core.models import Message, SendPlan
 from .schemas import ChatRequest, ChatResponseChunk, ChatResponseMessage, GenerateRequest, GenerateResponse
 
 logger = logging.getLogger(__name__)
-request_logger = logging.getLogger("copilot_bridge.request")
+request_logger = logging.getLogger("mscopilot_bridge.request")
 router = APIRouter()
 
 _GENERATION_ERRORS = (QueueTimeoutError, LoginRequiredError, DriverOperationError)
@@ -48,9 +48,9 @@ def _build_plan(request: Request, messages: list[Message]) -> SendPlan:
 async def _drive_generation(
     request: Request, messages: list[Message], plan: SendPlan
 ) -> AsyncIterator[str]:
-    """新規会話が必要なら開始し、Copilotに送って増えた分を順に返す。
+    """新規会話が必要なら開始し、MS Copilotに送って増えた分を順に返す。
 
-    クライアントの切断・キャンセルなど異常終了時は、Copilot画面の
+    クライアントの切断・キャンセルなど異常終了時は、MS Copilot画面の
     「停止」ボタンを押して生成を止めてから例外を伝播する。
 
     リクエストごとにIDを振り、送信方式(差分/新規)・文字数・所要時間・
@@ -241,7 +241,7 @@ async def generate(body: GenerateRequest, request: Request):
             # 壊すよりは明示的にエラーにする。
             raise HTTPException(
                 status_code=500,
-                detail="Copilotの回答にコードブロックが含まれていませんでした。もう一度試すか、チャットで確認してください。",
+                detail="MS Copilotの回答にコードブロックが含まれていませんでした。もう一度試すか、チャットで確認してください。",
             )
         response_text = strip_leading_code_fence(full_text)
     else:

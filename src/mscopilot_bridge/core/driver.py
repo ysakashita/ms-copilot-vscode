@@ -18,23 +18,23 @@ from .selectors import Selectors
 logger = logging.getLogger(__name__)
 
 
-class CopilotDriver:
+class MSCopilotDriver:
     """ブラウザの起動・終了、ログイン判定、新しい会話の開始、プロンプト送信、生成停止。
 
     画面セレクタは Selectors(config/selectors.yaml)から読み込む。実際の
-    Copilot Web(2026-11-17時点)で動作確認済み。
+    MS Copilot Web(2026-11-17時点)で動作確認済み。
     """
 
     def __init__(
         self,
         *,
-        copilot_url: str,
+        mscopilot_url: str,
         profile_dir: str,
         selectors: Selectors,
         reader: ResponseReader,
         min_interval_s: float = 3.0,
     ) -> None:
-        self._copilot_url = copilot_url
+        self._mscopilot_url = mscopilot_url
         self._profile_dir = profile_dir
         self._selectors = selectors
         self._reader = reader
@@ -50,7 +50,7 @@ class CopilotDriver:
     async def start(self) -> None:
         # selectors.yaml の一部は日本語のaria-label前提のため、ブラウザの
         # 表示言語をOSのロケール設定によらず日本語に固定する(そうしないと
-        # CopilotのUIが英語になり、セレクタが見つからなくなることがあった)。
+        # MS CopilotのUIが英語になり、セレクタが見つからなくなることがあった)。
         self._playwright = await async_playwright().start()
         self._context = await self._playwright.chromium.launch_persistent_context(
             self._profile_dir,
@@ -60,7 +60,7 @@ class CopilotDriver:
             args=["--lang=ja-JP"],
         )
         self._page = await self._context.new_page()
-        await self._page.goto(self._copilot_url)
+        await self._page.goto(self._mscopilot_url)
         await self._dismiss_landing_page_if_present()
 
     async def _dismiss_landing_page_if_present(self) -> None:
@@ -124,7 +124,7 @@ class CopilotDriver:
             raise DriverOperationError("send")
 
         # 送信と送信の間に最低 MIN_INTERVAL_S は空ける。連打による利用制限の
-        # リスクを避けるためだけでなく、前回の回答が終わった直後はCopilot側
+        # リスクを避けるためだけでなく、前回の回答が終わった直後はMS Copilot側
         # の後処理(出典表示の確定など)がまだ終わっておらず、送信ボタンが
         # 見た目は押せても反応しない瞬間があることが分かったため。
         await self._wait_for_min_interval()
@@ -132,7 +132,7 @@ class CopilotDriver:
         status = await self.status()
         if status is DriverStatus.LOGIN_REQUIRED:
             await self._dump_debug_snapshot("login_required")
-            raise LoginRequiredError("Copilot へのログインが必要です(noVNCで対応してください)")
+            raise LoginRequiredError("MS Copilot へのログインが必要です(noVNCで対応してください)")
 
         answer_count_before = await self._page.locator(self._selectors.answer).count()
 

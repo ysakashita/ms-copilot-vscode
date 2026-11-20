@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 
-from .core.driver import CopilotDriver
+from .core.driver import MSCopilotDriver
 from .core.reader import ResponseReader
 from .core.selectors import Selectors
 from .settings import get_settings
@@ -17,8 +17,8 @@ async def _main(question: str) -> None:
         stable_ms=settings.stable_ms,
         response_timeout_s=settings.response_timeout_s,
     )
-    driver = CopilotDriver(
-        copilot_url=settings.copilot_url,
+    driver = MSCopilotDriver(
+        mscopilot_url=settings.mscopilot_url,
         profile_dir=str(settings.profile_dir),
         selectors=selectors,
         reader=reader,
@@ -34,8 +34,8 @@ async def _main(question: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Copilot Bridge の動作確認用CLI")
-    parser.add_argument("question", help="Copilotに送る質問文")
+    parser = argparse.ArgumentParser(description="MS Copilot Bridge の動作確認用CLI")
+    parser.add_argument("question", help="MS Copilotに送る質問文")
     args = parser.parse_args()
     asyncio.run(_main(args.question))
 

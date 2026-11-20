@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from ..core.conversation import ConversationManager
-from ..core.driver import CopilotDriver
+from ..core.driver import MSCopilotDriver
 from ..core.prompt import PromptBuilder
 from ..core.queue import RequestQueue
 from ..core.reader import ResponseReader
@@ -15,7 +15,7 @@ from ..settings import Settings, get_settings
 from . import routes_chat, routes_meta
 
 
-def create_app(*, settings: Settings | None = None, driver: CopilotDriver | None = None) -> FastAPI:
+def create_app(*, settings: Settings | None = None, driver: MSCopilotDriver | None = None) -> FastAPI:
     """FastAPIアプリを組み立てる。
 
     テスト時は `driver` に偽物のドライバー(core層のインターフェースを満たす
@@ -31,8 +31,8 @@ def create_app(*, settings: Settings | None = None, driver: CopilotDriver | None
         app.state.last_success_at = None
 
         owns_driver = injected_driver is None
-        app.state.driver = injected_driver or CopilotDriver(
-            copilot_url=settings.copilot_url,
+        app.state.driver = injected_driver or MSCopilotDriver(
+            mscopilot_url=settings.mscopilot_url,
             profile_dir=str(settings.profile_dir),
             selectors=Selectors.from_yaml("config/selectors.yaml"),
             reader=ResponseReader(
@@ -55,7 +55,7 @@ def create_app(*, settings: Settings | None = None, driver: CopilotDriver | None
             if owns_driver:
                 await app.state.driver.stop()
 
-    app = FastAPI(title="Copilot Bridge", lifespan=lifespan)
+    app = FastAPI(title="MS Copilot Bridge", lifespan=lifespan)
     app.include_router(routes_meta.router)
     app.include_router(routes_chat.router)
     return app

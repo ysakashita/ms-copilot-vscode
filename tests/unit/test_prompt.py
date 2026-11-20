@@ -1,8 +1,8 @@
 import pytest
 
-from copilot_bridge.core.errors import InputTooLongError
-from copilot_bridge.core.models import Message
-from copilot_bridge.core.prompt import PromptBuilder
+from mscopilot_bridge.core.errors import InputTooLongError
+from mscopilot_bridge.core.models import Message
+from mscopilot_bridge.core.prompt import PromptBuilder
 
 
 def test_build_includes_all_messages():

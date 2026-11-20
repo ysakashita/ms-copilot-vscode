@@ -1,6 +1,6 @@
-# Copilot Bridge
+# MS Copilot Bridge
 
-Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でCopilotを使えるようにする。
+MS Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でMS Copilotを使えるようにする。
 
 詳細な仕様は元の設計書を参照。
 
@@ -19,9 +19,9 @@ Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公
 
 ## 構成
 
-- `src/copilot_bridge/core/` — Playwright操作・会話管理・Markdown変換など、Ollamaの形式を知らないコア層
-- `src/copilot_bridge/server/` — FastAPIによるOllama互換API
-- `config/selectors.yaml` — 画面要素のセレクタ(Copilot Web側の変更があれば調査し直す)
+- `src/mscopilot_bridge/core/` — Playwright操作・会話管理・Markdown変換など、Ollamaの形式を知らないコア層
+- `src/mscopilot_bridge/server/` — FastAPIによるOllama互換API
+- `config/selectors.yaml` — 画面要素のセレクタ(MS Copilot Web側の変更があれば調査し直す)
 - `scripts/spike_explore.py` — 画面調査用の使い捨てスクリプト
 - `tests/` — 単体テスト・サーバーテスト(偽物ドライバーでブラウザなしに実行可能)
 - `vscode-extension/` — 専用VS Code拡張(現在は雛形のみ)
@@ -29,7 +29,7 @@ Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公
 ## 必要なもの
 
 - [uv](https://docs.astral.sh/uv/)
-- Microsoftアカウント(Copilot Webにログインできるもの)
+- Microsoftアカウント(MS Copilot Webにログインできるもの)
 
 ## ローカルでの動作確認(ブラウザが手元で開く)
 
@@ -45,7 +45,7 @@ uv run --extra dev playwright install chromium   # 初回のみ
 PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
 ```
 
-`COPILOT_URL`を指定しない場合は既定値(`https://m365.cloud.microsoft/chat`)が使われる。別のURL・アカウントを使う場合は`COPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
+`MSCOPILOT_URL`を指定しない場合は既定値(`https://m365.cloud.microsoft/chat`)が使われる。別のURL・アカウントを使う場合は`MSCOPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
 
 ブラウザが開いたらログインを済ませ、ターミナルで「ログインを終えたら Enter」のところでEnterを押す。以降は同じ`PROFILE_DIR`にログイン状態が残るので、ログインが終わったら質問を送らずに空欄Enter→Enterで終了してよい。
 
@@ -54,13 +54,13 @@ PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
 ログイン済みのプロファイルができたら、`cli.py`やサーバーが使える。
 
 ```bash
-PROFILE_DIR=.spike-profile uv run python -m copilot_bridge.cli "質問文"
+PROFILE_DIR=.spike-profile uv run python -m mscopilot_bridge.cli "質問文"
 ```
 
 サーバーとして起動する場合:
 
 ```bash
-PROFILE_DIR=.spike-profile uv run uvicorn copilot_bridge.server.app:app --host 127.0.0.1 --port 11434
+PROFILE_DIR=.spike-profile uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port 11434
 ```
 
 `LOG_LEVEL=DEBUG`を付けると、リクエストごとのプロンプト・回答本文もログに出る(個人のコードが残るため通常は付けない)。
@@ -72,13 +72,13 @@ PROFILE_DIR=.spike-profile uv run uvicorn copilot_bridge.server.app:app --host 1
 `~/.continue/config.yaml`:
 
 ```yaml
-name: Copilot Bridge
+name: MS Copilot Bridge
 version: 1.0.0
 schema: v1
 models:
-  - name: Copilot (Web)
+  - name: MS Copilot (Web)
     provider: ollama
-    model: copilot
+    model: mscopilot
     apiBase: http://localhost:11434
     roles:
       - chat
@@ -92,9 +92,9 @@ models:
 
 | 変数 | 既定値 | 内容 |
 | --- | --- | --- |
-| `COPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL |
+| `MSCOPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL |
 | `PROFILE_DIR` | `/data/profile` | ブラウザプロファイルの保存先 |
-| `MODEL_NAME` | `copilot` | Ollama APIで見せるモデル名 |
+| `MODEL_NAME` | `mscopilot` | Ollama APIで見せるモデル名 |
 | `CONTEXT_LENGTH` | `32000` | `/api/show`で返すコンテキスト長 |
 | `MAX_INPUT_CHARS` | `10000` | 1回の送信で許す最大文字数 |
 | `POLL_INTERVAL_MS` | `300` | 回答欄を読む間隔 |

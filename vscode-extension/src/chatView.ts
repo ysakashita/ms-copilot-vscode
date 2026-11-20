@@ -57,7 +57,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
       case "insert": {
         const editor = vscode.window.activeTextEditor;
         if (!editor) {
-          vscode.window.showWarningMessage("Copilot Bridge: No active editor to insert into.");
+          vscode.window.showWarningMessage("MS Copilot Bridge: No active editor to insert into.");
           return;
         }
         await editor.edit((editBuilder) => {
@@ -68,7 +68,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
       case "replace": {
         const editor = vscode.window.activeTextEditor;
         if (!editor || editor.selection.isEmpty) {
-          vscode.window.showWarningMessage("Copilot Bridge: Select some code to replace first.");
+          vscode.window.showWarningMessage("MS Copilot Bridge: Select some code to replace first.");
           return;
         }
         const fileName = vscode.workspace.asRelativePath(editor.document.uri);
@@ -77,7 +77,7 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
           editor.document,
           editor.selection,
           code,
-          `Copilot Edit: ${fileName}`
+          `MS Copilot Edit: ${fileName}`
         );
         break;
       }
@@ -91,12 +91,12 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
 
   private systemPrompt(): string {
     return vscode.workspace
-      .getConfiguration("copilotBridge")
+      .getConfiguration("msCopilotBridge")
       .get<string>("systemPrompt", "日本語で答えてください。コードは言語名付きのコードブロックで書いてください。");
   }
 
   private modelName(): string {
-    return vscode.workspace.getConfiguration("copilotBridge").get<string>("model", "copilot");
+    return vscode.workspace.getConfiguration("msCopilotBridge").get<string>("model", "mscopilot");
   }
 
   private async handleSend(text: string): Promise<void> {

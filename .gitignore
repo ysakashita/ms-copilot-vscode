@@ -11,7 +11,7 @@ node_modules/
 dist/
 *.vsix
 
-# scripts/spike_explore.py 等が保存する実際のCopilot画面のキャプチャ。
+# scripts/spike_explore.py 等が保存する実際のMS Copilot画面のキャプチャ。
 # Microsoftアカウントの表示名など個人情報が写り込むためpushしない。
 tests/fixtures/*.html
 tests/fixtures/*.png

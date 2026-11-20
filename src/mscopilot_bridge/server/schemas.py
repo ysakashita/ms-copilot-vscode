@@ -70,7 +70,7 @@ class ShowRequest(BaseModel):
 
 
 class ModelDetails(BaseModel):
-    family: str = "copilot"
+    family: str = "mscopilot"
     parameter_size: str = "unknown"
     quantization_level: str = "none"
 
@@ -89,7 +89,7 @@ class TagModel(BaseModel):
     model: str
     modified_at: str
     size: int = 0
-    digest: str = "copilot"
+    digest: str = "mscopilot"
     details: ModelDetails = Field(default_factory=ModelDetails)
 
 

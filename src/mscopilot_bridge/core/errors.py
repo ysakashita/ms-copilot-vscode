@@ -2,7 +2,7 @@ from __future__ import annotations
 
 
 class BridgeError(Exception):
-    """copilot_bridge.core の例外の基底クラス。"""
+    """mscopilot_bridge.core の例外の基底クラス。"""
 
 
 class UnsupportedInputError(BridgeError):

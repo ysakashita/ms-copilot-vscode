@@ -1,7 +1,7 @@
 """Step5(差分送信)の動作確認用の使い捨てスクリプト。
 
 サーバー(uvicorn)を先に起動しておくこと:
-    PROFILE_DIR=.spike-profile uv run uvicorn copilot_bridge.server.app:app --port 11434
+    PROFILE_DIR=.spike-profile uv run uvicorn mscopilot_bridge.server.app:app --port 11434
 
 実行:
     uv run python scripts/dev_followup_check.py
@@ -20,7 +20,7 @@ API_BASE = "http://127.0.0.1:11434"
 def chat(messages: list[dict]) -> dict:
     resp = httpx.post(
         f"{API_BASE}/api/chat",
-        json={"model": "copilot", "messages": messages, "stream": False},
+        json={"model": "mscopilot", "messages": messages, "stream": False},
         timeout=200,
     )
     resp.raise_for_status()

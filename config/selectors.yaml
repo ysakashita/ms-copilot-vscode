@@ -1,5 +1,5 @@
 # scripts/spike_explore.py で保存した実際のHTMLから確認したセレクタ。
-# 2026-11-17時点のCopilot Web(M365 Copilot UI)の構造に基づく。画面変更が
+# 2026-11-17時点のMS Copilot Web(M365 Copilot UI)の構造に基づく。画面変更が
 # あれば再調査して書き換えること。
 input: "#m365-chat-editor-target-element"
 # 文字が空のときはマイクアイコンのみで存在しない。入力後に現れる

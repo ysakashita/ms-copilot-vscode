@@ -1,7 +1,7 @@
 {
-  "name": "copilot-bridge",
-  "displayName": "Copilot Bridge",
-  "description": "Copilot Web を Ollama 互換ブリッジ経由で VS Code から使うための拡張機能",
+  "name": "mscopilot-bridge",
+  "displayName": "MS Copilot Bridge",
+  "description": "MS Copilot Web を Ollama 互換ブリッジ経由で VS Code から使うための拡張機能",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -12,68 +12,68 @@
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
-      { "command": "copilotBridge.openChat", "title": "Copilot Bridge: Open Chat" },
-      { "command": "copilotBridge.startServer", "title": "Copilot Bridge: Start Server" },
-      { "command": "copilotBridge.stopServer", "title": "Copilot Bridge: Stop Server" },
-      { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: Show Logs" },
-      { "command": "copilotBridge.editSelection", "title": "Copilot Bridge: Edit Selection" }
+      { "command": "msCopilotBridge.openChat", "title": "MS Copilot Bridge: Open Chat" },
+      { "command": "msCopilotBridge.startServer", "title": "MS Copilot Bridge: Start Server" },
+      { "command": "msCopilotBridge.stopServer", "title": "MS Copilot Bridge: Stop Server" },
+      { "command": "msCopilotBridge.showLogs", "title": "MS Copilot Bridge: Show Logs" },
+      { "command": "msCopilotBridge.editSelection", "title": "MS Copilot Bridge: Edit Selection" }
     ],
     "menus": {
       "editor/context": [
         {
-          "command": "copilotBridge.editSelection",
+          "command": "msCopilotBridge.editSelection",
           "when": "editorHasSelection",
-          "group": "copilotBridge"
+          "group": "msCopilotBridge"
         }
       ]
     },
     "viewsContainers": {
       "activitybar": [
-        { "id": "copilotBridge", "title": "Copilot", "icon": "media/icon.svg" }
+        { "id": "msCopilotBridge", "title": "MS Copilot", "icon": "media/icon.svg" }
       ]
     },
     "views": {
-      "copilotBridge": [
-        { "id": "copilotBridge.chatView", "name": "Copilot", "type": "webview" }
+      "msCopilotBridge": [
+        { "id": "msCopilotBridge.chatView", "name": "MS Copilot", "type": "webview" }
       ]
     },
     "configuration": {
-      "title": "Copilot Bridge",
+      "title": "MS Copilot Bridge",
       "properties": {
-        "copilotBridge.apiBase": {
+        "msCopilotBridge.apiBase": {
           "type": "string",
           "default": "http://localhost:11434",
           "description": "ブリッジのURL"
         },
-        "copilotBridge.model": {
+        "msCopilotBridge.model": {
           "type": "string",
-          "default": "copilot",
+          "default": "mscopilot",
           "description": "/api/chat に渡すモデル名"
         },
-        "copilotBridge.systemPrompt": {
+        "msCopilotBridge.systemPrompt": {
           "type": "string",
           "default": "日本語で答えてください。コードは言語名付きのコードブロックで書いてください。",
           "description": "会話の先頭に付けるsystemメッセージ"
         },
-        "copilotBridge.bridgeDir": {
+        "msCopilotBridge.bridgeDir": {
           "type": "string",
           "default": "",
           "description": "ブリッジ(pyproject.toml があるフォルダ)。空欄ならワークスペースのルート"
         },
-        "copilotBridge.profileDir": {
+        "msCopilotBridge.profileDir": {
           "type": "string",
           "default": ".spike-profile",
           "description": "サーバー起動時に PROFILE_DIR として渡す値"
         },
-        "copilotBridge.pollIntervalSec": {
+        "msCopilotBridge.pollIntervalSec": {
           "type": "number",
           "default": 5,
           "description": "状態確認の間隔"
         },
-        "copilotBridge.fixContextLines": {
+        "msCopilotBridge.fixContextLines": {
           "type": "number",
           "default": 30,
-          "description": "エラー修正時に診断箇所の前後何行をCopilotへの指示に含めるか"
+          "description": "エラー修正時に診断箇所の前後何行をMS Copilotへの指示に含めるか"
         }
       }
     }

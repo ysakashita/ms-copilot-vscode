@@ -7,11 +7,11 @@ import { startServer, stopServer, showLogs } from "./commands";
 type DisplayState = HealthStatus["status"] | "UNREACHABLE";
 
 const LABELS: Record<DisplayState, string> = {
-  READY: "$(check) Copilot: Ready",
-  BUSY: "$(sync~spin) Copilot: Busy",
-  LOGIN_REQUIRED: "$(warning) Copilot: Login required",
-  ERROR: "$(error) Copilot: Error",
-  UNREACHABLE: "$(circle-slash) Copilot: Stopped",
+  READY: "$(check) MS Copilot: Ready",
+  BUSY: "$(sync~spin) MS Copilot: Busy",
+  LOGIN_REQUIRED: "$(warning) MS Copilot: Login required",
+  ERROR: "$(error) MS Copilot: Error",
+  UNREACHABLE: "$(circle-slash) MS Copilot: Stopped",
 };
 
 export class StatusBarManager implements vscode.Disposable {
@@ -21,7 +21,7 @@ export class StatusBarManager implements vscode.Disposable {
 
   constructor(private readonly client: () => BridgeClient, private readonly pollIntervalSec: () => number) {
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-    this.item.command = "copilotBridge.statusMenu";
+    this.item.command = "msCopilotBridge.statusMenu";
     this.item.text = LABELS.UNREACHABLE;
     this.item.show();
     this.poll();
@@ -47,7 +47,7 @@ export class StatusBarManager implements vscode.Disposable {
     this.item.text = LABELS[state];
     if (state === "LOGIN_REQUIRED" && this.lastState !== "LOGIN_REQUIRED") {
       vscode.window.showWarningMessage(
-        "Copilot Bridge: Login required. Please log in in the browser window that opened when the server started."
+        "MS Copilot Bridge: Login required. Please log in in the browser window that opened when the server started."
       );
     }
     this.lastState = state;
@@ -61,11 +61,11 @@ export class StatusBarManager implements vscode.Disposable {
         { label: "Stop Server", action: "stopServer" },
         { label: "Show Logs", action: "showLogs" },
       ],
-      { placeHolder: "Copilot Bridge" }
+      { placeHolder: "MS Copilot Bridge" }
     );
     switch (pick?.action) {
       case "openChat":
-        await vscode.commands.executeCommand("copilotBridge.openChat");
+        await vscode.commands.executeCommand("msCopilotBridge.openChat");
         break;
       case "startServer":
         startServer();

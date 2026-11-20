@@ -1,4 +1,4 @@
-"""Step1: Copilot Web の画面調査用スパイクスクリプト(使い捨て)。
+"""Step1: MS Copilot Web の画面調査用スパイクスクリプト(使い捨て)。
 
 このスクリプトは Claude では実行できません(Microsoftアカウントへの
 ログインとCAPTCHA対応が必要なため)。手元の環境で実行してください。
@@ -11,15 +11,15 @@ CLI(cli.py)やサーバーはログイン判定を10秒ほどしか待たない�
     uv run --extra dev playwright install chromium   # 初回のみ
     uv run python scripts/spike_explore.py
 
-接続先URLはSettings(COPILOT_URL環境変数、未指定ならその既定値)に従う。
+接続先URLはSettings(MSCOPILOT_URL環境変数、未指定ならその既定値)に従う。
 別のURL・アカウントを試す場合は、プロファイルが混ざらないよう
 PROFILE_DIRも別名にして指定する:
-    COPILOT_URL=https://example.com/ PROFILE_DIR=.other-profile \
+    MSCOPILOT_URL=https://example.com/ PROFILE_DIR=.other-profile \
       uv run python scripts/spike_explore.py
 
 1. ブラウザが開くので、画面上でMicrosoftアカウントにログインしてください。
 2. ターミナルで Enter を押すと、6種類のセレクタ候補を探して件数を表示します。
-3. 質問を1つ入力すると、Copilotに送信し、回答が落ち着くのを待ってから
+3. 質問を1つ入力すると、MS Copilotに送信し、回答が落ち着くのを待ってから
    回答全体のHTMLとスクリーンショットを tests/fixtures/ に保存します。
    コードブロックを含む回答を1つ、含まない回答を複数など、条件を変えて
    3回以上繰り返し実行してください(spec の完了条件)。
@@ -37,11 +37,11 @@ from pathlib import Path
 
 from playwright.async_api import Page, async_playwright
 
-from copilot_bridge.settings import get_settings
+from mscopilot_bridge.settings import get_settings
 
-# Settings の既定値(環境変数 COPILOT_URL があればそちらを優先)をそのまま
+# Settings の既定値(環境変数 MSCOPILOT_URL があればそちらを優先)をそのまま
 # 使う。ここで別の既定値を書くと設定とズレるため、必ずSettings経由にする。
-COPILOT_URL = get_settings().copilot_url
+MSCOPILOT_URL = get_settings().mscopilot_url
 PROFILE_DIR = Path(os.environ.get("PROFILE_DIR", ".spike-profile"))
 FIXTURES_DIR = Path("tests/fixtures")
 
@@ -158,7 +158,7 @@ async def main() -> None:
             str(PROFILE_DIR), headless=False, viewport={"width": 1280, "height": 900}
         )
         page = await context.new_page()
-        await page.goto(COPILOT_URL)
+        await page.goto(MSCOPILOT_URL)
 
         input("\nブラウザでログインを終えたら Enter を押してください... ")
         await _report_candidates(page)

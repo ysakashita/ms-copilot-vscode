@@ -6,7 +6,7 @@ import { createEditContentProvider, registerEditCommand, registerFixCommand } fr
 import { StatusBarManager } from "./status";
 
 function getConfig() {
-  return vscode.workspace.getConfiguration("copilotBridge");
+  return vscode.workspace.getConfiguration("msCopilotBridge");
 }
 
 function makeClient(): BridgeClient {
@@ -23,22 +23,22 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     statusBar,
-    vscode.window.registerWebviewViewProvider("copilotBridge.chatView", chatViewProvider),
-    vscode.commands.registerCommand("copilotBridge.openChat", () => {
-      vscode.commands.executeCommand("copilotBridge.chatView.focus");
+    vscode.window.registerWebviewViewProvider("msCopilotBridge.chatView", chatViewProvider),
+    vscode.commands.registerCommand("msCopilotBridge.openChat", () => {
+      vscode.commands.executeCommand("msCopilotBridge.chatView.focus");
     }),
-    vscode.commands.registerCommand("copilotBridge.startServer", startServer),
-    vscode.commands.registerCommand("copilotBridge.stopServer", stopServer),
-    vscode.commands.registerCommand("copilotBridge.showLogs", showLogs),
-    vscode.commands.registerCommand("copilotBridge.statusMenu", () => statusBar.showMenu())
+    vscode.commands.registerCommand("msCopilotBridge.startServer", startServer),
+    vscode.commands.registerCommand("msCopilotBridge.stopServer", stopServer),
+    vscode.commands.registerCommand("msCopilotBridge.showLogs", showLogs),
+    vscode.commands.registerCommand("msCopilotBridge.statusMenu", () => statusBar.showMenu())
   );
 
-  registerEditCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "copilot"));
+  registerEditCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
   registerFixCommand(
     context,
     editProvider,
     makeClient,
-    () => getConfig().get<string>("model", "copilot"),
+    () => getConfig().get<string>("model", "mscopilot"),
     () => getConfig().get<number>("fixContextLines", 30)
   );
 }

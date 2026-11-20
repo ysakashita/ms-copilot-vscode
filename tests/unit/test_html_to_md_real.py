@@ -1,4 +1,4 @@
-"""scripts/spike_explore.py で保存した実際のCopilot回答HTMLを使った検証。
+"""scripts/spike_explore.py で保存した実際のMS Copilot回答HTMLを使った検証。
 
 answer セレクタ([data-testid="markdown-reply"])で切り出した部分を
 html_to_markdown に通し、実際の構造(仮想化コードエディタなど)に対応
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from bs4 import BeautifulSoup
 
-from copilot_bridge.core.html_to_md import html_to_markdown
+from mscopilot_bridge.core.html_to_md import html_to_markdown
 
 FIXTURES_DIR = Path(__file__).parent.parent / "fixtures"
 

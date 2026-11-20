@@ -5,15 +5,15 @@ from collections.abc import AsyncIterator
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from copilot_bridge.core.models import DriverStatus
-from copilot_bridge.server.app import create_app
-from copilot_bridge.settings import Settings
+from mscopilot_bridge.core.models import DriverStatus
+from mscopilot_bridge.server.app import create_app
+from mscopilot_bridge.settings import Settings
 
 
-class FakeCopilotDriver:
+class FakeMSCopilotDriver:
     """ブラウザなしでサーバー層をテストするための偽物ドライバー。
 
-    CopilotDriver と同じインターフェース(start/stop/status/new_conversation/
+    MSCopilotDriver と同じインターフェース(start/stop/status/new_conversation/
     send/stop_generation)だけを満たす。
     """
 
@@ -55,12 +55,12 @@ class FakeCopilotDriver:
 
 
 @pytest.fixture
-def fake_driver() -> FakeCopilotDriver:
-    return FakeCopilotDriver()
+def fake_driver() -> FakeMSCopilotDriver:
+    return FakeMSCopilotDriver()
 
 
 @pytest.fixture
-async def client(fake_driver: FakeCopilotDriver) -> AsyncIterator[AsyncClient]:
+async def client(fake_driver: FakeMSCopilotDriver) -> AsyncIterator[AsyncClient]:
     settings = Settings(max_input_chars=10_000)
     app = create_app(settings=settings, driver=fake_driver)
     async with app.router.lifespan_context(app):

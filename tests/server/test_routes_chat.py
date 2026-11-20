@@ -3,18 +3,18 @@ import logging
 
 
 async def test_chat_logs_structured_result(client, fake_driver, caplog):
-    with caplog.at_level(logging.INFO, logger="copilot_bridge.request"):
+    with caplog.at_level(logging.INFO, logger="mscopilot_bridge.request"):
         resp = await client.post(
             "/api/chat",
             json={
-                "model": "copilot",
+                "model": "mscopilot",
                 "messages": [{"role": "user", "content": "こんにちは"}],
                 "stream": False,
             },
         )
     assert resp.status_code == 200
 
-    records = [json.loads(r.message) for r in caplog.records if r.name == "copilot_bridge.request"]
+    records = [json.loads(r.message) for r in caplog.records if r.name == "mscopilot_bridge.request"]
     assert len(records) == 1
     record = records[0]
     assert record["send_mode"] == "new"
@@ -24,15 +24,15 @@ async def test_chat_logs_structured_result(client, fake_driver, caplog):
 
 
 async def test_chat_debug_log_includes_prompt_and_reply(client, fake_driver, caplog):
-    request_logger = logging.getLogger("copilot_bridge.request")
+    request_logger = logging.getLogger("mscopilot_bridge.request")
     previous_level = request_logger.level
     request_logger.setLevel(logging.DEBUG)
     try:
-        with caplog.at_level(logging.DEBUG, logger="copilot_bridge.request"):
+        with caplog.at_level(logging.DEBUG, logger="mscopilot_bridge.request"):
             await client.post(
                 "/api/chat",
                 json={
-                    "model": "copilot",
+                    "model": "mscopilot",
                     "messages": [{"role": "user", "content": "こんにちは"}],
                     "stream": False,
                 },
@@ -43,7 +43,7 @@ async def test_chat_debug_log_includes_prompt_and_reply(client, fake_driver, cap
     debug_records = [
         json.loads(r.message)
         for r in caplog.records
-        if r.name == "copilot_bridge.request" and r.levelno == logging.DEBUG
+        if r.name == "mscopilot_bridge.request" and r.levelno == logging.DEBUG
     ]
     assert len(debug_records) == 1
     assert debug_records[0]["prompt"] == "[User]\nこんにちは"
@@ -54,7 +54,7 @@ async def test_chat_non_stream(client, fake_driver):
     resp = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "こんにちは"}],
             "stream": False,
         },
@@ -71,7 +71,7 @@ async def test_chat_stream(client, fake_driver):
     resp = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "こんにちは"}],
             "stream": True,
         },
@@ -89,7 +89,7 @@ async def test_chat_stream_sends_each_chunk_as_its_own_line(client, fake_driver)
     resp = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "こんにちは"}],
             "stream": True,
         },
@@ -114,7 +114,7 @@ async def test_chat_images_rejected(client):
     resp = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "hi"}],
             "images": ["base64..."],
         },
@@ -126,7 +126,7 @@ async def test_generate_non_stream(client, fake_driver):
     fake_driver.chunks = ["```\nこんにちは応答\n```\n"]
     resp = await client.post(
         "/api/generate",
-        json={"model": "copilot", "prompt": "こんにちは", "stream": False},
+        json={"model": "mscopilot", "prompt": "こんにちは", "stream": False},
     )
     assert resp.status_code == 200
     assert resp.json()["response"] == "こんにちは応答\n```\n"
@@ -146,7 +146,7 @@ async def test_generate_without_code_block_is_rejected(client, fake_driver):
     fake_driver.chunks = ["ただの説明文です。コードはありません。"]
     resp = await client.post(
         "/api/generate",
-        json={"model": "copilot", "prompt": "何か編集して", "stream": False},
+        json={"model": "mscopilot", "prompt": "何か編集して", "stream": False},
     )
     assert resp.status_code == 500
 
@@ -156,7 +156,7 @@ async def test_generate_appends_edit_suffix_before_im_end_marker(client, fake_dr
     await client.post(
         "/api/generate",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "prompt": "<|im_start|>user\ninstruction<|im_end|>\n<|im_start|>assistant\n```python\n",
             "stream": False,
         },
@@ -171,7 +171,7 @@ async def test_generate_strips_leading_code_fence_for_continue_edit(client, fake
     resp = await client.post(
         "/api/generate",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "prompt": '```python\nprint("bye")\n```\n\nrewrite: ```python\n',
             "stream": False,
         },
@@ -184,16 +184,16 @@ async def test_generate_does_not_affect_chat_conversation_state(client, fake_dri
     """編集リクエスト(/api/generate)はチャットの会話状態と切り離される。"""
     first = await client.post(
         "/api/chat",
-        json={"model": "copilot", "messages": [{"role": "user", "content": "質問1"}], "stream": False},
+        json={"model": "mscopilot", "messages": [{"role": "user", "content": "質問1"}], "stream": False},
     )
     reply1 = first.json()["message"]["content"]
 
-    await client.post("/api/generate", json={"model": "copilot", "prompt": "何かの編集指示", "stream": False})
+    await client.post("/api/generate", json={"model": "mscopilot", "prompt": "何かの編集指示", "stream": False})
 
     second = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [
                 {"role": "user", "content": "質問1"},
                 {"role": "assistant", "content": reply1},
@@ -210,7 +210,7 @@ async def test_generate_does_not_affect_chat_conversation_state(client, fake_dri
 async def test_generate_too_long_input_rejected(client):
     resp = await client.post(
         "/api/generate",
-        json={"model": "copilot", "prompt": "a" * 20_000, "stream": False},
+        json={"model": "mscopilot", "prompt": "a" * 20_000, "stream": False},
     )
     assert resp.status_code == 400
 
@@ -218,7 +218,7 @@ async def test_generate_too_long_input_rejected(client):
 async def test_generate_stream_rejected(client):
     resp = await client.post(
         "/api/generate",
-        json={"model": "copilot", "prompt": "hi", "stream": True},
+        json={"model": "mscopilot", "prompt": "hi", "stream": True},
     )
     assert resp.status_code == 400
 
@@ -228,7 +228,7 @@ async def test_second_turn_continues_same_conversation(client, fake_driver):
     first = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "質問1"}],
             "stream": False,
         },
@@ -239,7 +239,7 @@ async def test_second_turn_continues_same_conversation(client, fake_driver):
     second = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [
                 {"role": "user", "content": "質問1"},
                 {"role": "assistant", "content": reply1},
@@ -251,7 +251,7 @@ async def test_second_turn_continues_same_conversation(client, fake_driver):
     assert second.status_code == 200
     # 新規会話は1回目だけ(2回目は差分送信なので増えない)
     assert fake_driver.new_conversation_calls == 1
-    # Copilotに送られたのは新しいuserメッセージだけ
+    # MS Copilotに送られたのは新しいuserメッセージだけ
     assert fake_driver.sent_prompts[-1] == "質問2"
 
 
@@ -260,7 +260,7 @@ async def test_mismatched_history_starts_new_conversation(client, fake_driver):
     await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "質問1"}],
             "stream": False,
         },
@@ -270,7 +270,7 @@ async def test_mismatched_history_starts_new_conversation(client, fake_driver):
     resp = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "全然違う質問"}],
             "stream": False,
         },
@@ -284,7 +284,7 @@ async def test_bridge_reset_clears_conversation_state(client, fake_driver):
     first = await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [{"role": "user", "content": "質問1"}],
             "stream": False,
         },
@@ -297,7 +297,7 @@ async def test_bridge_reset_clears_conversation_state(client, fake_driver):
     await client.post(
         "/api/chat",
         json={
-            "model": "copilot",
+            "model": "mscopilot",
             "messages": [
                 {"role": "user", "content": "質問1"},
                 {"role": "assistant", "content": reply1},

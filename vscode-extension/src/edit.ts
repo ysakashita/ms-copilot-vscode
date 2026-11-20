@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractEditedCode } from "./codeExtract";
 
-const SCHEME = "copilot-bridge-edit";
+const SCHEME = "mscopilot-bridge-edit";
 
 export class EditContentProvider implements vscode.TextDocumentContentProvider {
   private readonly contents = new Map<string, string>();
@@ -49,7 +49,7 @@ ${code}
 `;
 }
 
-/** Copilotに編集を依頼し、取り出したコードを返す(失敗時は通知を出してnull)。 */
+/** MS Copilotに編集を依頼し、取り出したコードを返す(失敗時は通知を出してnull)。 */
 export async function requestEdit(
   client: BridgeClient,
   model: string,
@@ -68,19 +68,19 @@ export async function requestEdit(
   let response: string;
   try {
     response = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "Copilot Bridge: Thinking…" },
+      { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
       () => client.generate(model, prompt)
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    vscode.window.showErrorMessage(`Copilot Bridge: Edit failed — ${message}`);
+    vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${message}`);
     return null;
   }
 
   const editedCode = extractEditedCode(response);
   if (editedCode === null) {
     vscode.window.showWarningMessage(
-      "Copilot Bridge: The reply didn't contain a single clean code block. Check the chat view instead."
+      "MS Copilot Bridge: The reply did not contain a single clean code block. Check the chat view instead."
     );
     return null;
   }
@@ -112,7 +112,7 @@ export async function showDiffAndApply(
   await vscode.commands.executeCommand("vscode.diff", document.uri, virtualUri, title);
 
   try {
-    const choice = await vscode.window.showInformationMessage("Copilot suggested an edit.", "Apply", "Discard");
+    const choice = await vscode.window.showInformationMessage("MS Copilot suggested an edit.", "Apply", "Discard");
     if (choice !== "Apply") {
       return;
     }
@@ -120,7 +120,7 @@ export async function showDiffAndApply(
     // 送信後に元の範囲が書き換えられていたら適用しない(上書き事故を防ぐ)
     if (document.getText(range) !== originalText) {
       vscode.window.showWarningMessage(
-        "Copilot Bridge: The original code changed since the edit was requested; not applying."
+        "MS Copilot Bridge: The original code changed since the edit was requested; not applying."
       );
       return;
     }
@@ -152,7 +152,7 @@ export function registerEditCommand(
   modelName: () => string
 ): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand("copilotBridge.editSelection", () => void editSelection(client, modelName, provider))
+    vscode.commands.registerCommand("msCopilotBridge.editSelection", () => void editSelection(client, modelName, provider))
   );
 }
 
@@ -163,12 +163,12 @@ async function editSelection(
 ): Promise<void> {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.selection.isEmpty) {
-    vscode.window.showInformationMessage("Copilot Bridge: Select some code first.");
+    vscode.window.showInformationMessage("MS Copilot Bridge: Select some code first.");
     return;
   }
 
   const instruction = await vscode.window.showInputBox({
-    prompt: "What would you like Copilot to do with the selected code?",
+    prompt: "What would you like MS Copilot to do with the selected code?",
     placeHolder: "e.g. Add type hints",
   });
   if (!instruction) {
@@ -184,10 +184,10 @@ async function editSelection(
     return;
   }
 
-  await showDiffAndApply(provider, document, selection, editedCode, `Copilot Edit: ${fileName}`);
+  await showDiffAndApply(provider, document, selection, editedCode, `MS Copilot Edit: ${fileName}`);
 }
 
-/** 波線の上の電球メニューから「Copilotで修正」を選べるようにする。 */
+/** 波線の上の電球メニューから「MS Copilotで修正」を選べるようにする。 */
 class FixCodeActionProvider implements vscode.CodeActionProvider {
   static readonly providedCodeActionKinds = [vscode.CodeActionKind.QuickFix];
 
@@ -200,11 +200,11 @@ class FixCodeActionProvider implements vscode.CodeActionProvider {
       return [];
     }
     const diagnostic = context.diagnostics[0];
-    const action = new vscode.CodeAction("Fix with Copilot", vscode.CodeActionKind.QuickFix);
+    const action = new vscode.CodeAction("Fix with MS Copilot", vscode.CodeActionKind.QuickFix);
     action.diagnostics = [diagnostic];
     action.command = {
-      command: "copilotBridge.fixDiagnostic",
-      title: "Fix with Copilot",
+      command: "msCopilotBridge.fixDiagnostic",
+      title: "Fix with MS Copilot",
       arguments: [document.uri, diagnostic.range, diagnostic.message],
     };
     return [action];
@@ -225,7 +225,7 @@ export function registerFixCommand(
       { providedCodeActionKinds: FixCodeActionProvider.providedCodeActionKinds }
     ),
     vscode.commands.registerCommand(
-      "copilotBridge.fixDiagnostic",
+      "msCopilotBridge.fixDiagnostic",
       (uri: vscode.Uri, range: vscode.Range, message: string) =>
         void fixDiagnostic(client, modelName, provider, fixContextLines, uri, range, message)
     )
@@ -255,5 +255,5 @@ async function fixDiagnostic(
     return;
   }
 
-  await showDiffAndApply(provider, document, expandedRange, editedCode, `Copilot Fix: ${fileName}`);
+  await showDiffAndApply(provider, document, expandedRange, editedCode, `MS Copilot Fix: ${fileName}`);
 }

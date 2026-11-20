@@ -1,6 +1,6 @@
-from copilot_bridge.core.conversation import ConversationManager
-from copilot_bridge.core.models import Message
-from copilot_bridge.core.prompt import PromptBuilder
+from mscopilot_bridge.core.conversation import ConversationManager
+from mscopilot_bridge.core.models import Message
+from mscopilot_bridge.core.prompt import PromptBuilder
 
 
 def _manager() -> ConversationManager:

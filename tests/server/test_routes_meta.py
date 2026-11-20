@@ -12,11 +12,11 @@ async def test_version(client):
 async def test_tags(client):
     resp = await client.get("/api/tags")
     body = resp.json()
-    assert body["models"][0]["name"] == "copilot"
+    assert body["models"][0]["name"] == "mscopilot"
 
 
 async def test_show_known_model(client):
-    resp = await client.post("/api/show", json={"model": "copilot"})
+    resp = await client.post("/api/show", json={"model": "mscopilot"})
     assert resp.status_code == 200
     body = resp.json()
     assert body["capabilities"] == ["completion"]
@@ -30,7 +30,7 @@ async def test_show_unknown_model(client):
 
 async def test_show_accepts_name_field(client):
     """一部のOllamaクライアントは "model" ではなく "name" を送ってくる。"""
-    resp = await client.post("/api/show", json={"name": "copilot"})
+    resp = await client.post("/api/show", json={"name": "mscopilot"})
     assert resp.status_code == 200
 
 

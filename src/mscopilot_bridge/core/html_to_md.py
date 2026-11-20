@@ -8,20 +8,20 @@ _LANG_CLASS_RE = re.compile(r"(?:language|lang)-([\w+-]+)")
 _HEADING_NAMES = {f"h{i}" for i in range(1, 7)}
 
 
-#: Copilot Web(M365 Copilot UI)のコードブロックは <pre><code> ではなく、
+#: MS Copilot Web(M365 Copilot UI)のコードブロックは <pre><code> ではなく、
 #: 独自の仮想化コードエディタ(scripts/spike_explore.py で保存した実データで確認)。
 #: 言語名は [data-testid="one-copilot-code-identity"] の中のテキスト、
 #: 各行は [data-line-index] を持つ要素に入っている。
-_COPILOT_CODE_BLOCK_CLASS = "scriptor-component-code-block"
-_COPILOT_LANG_DISPLAY_TO_FENCE = {"plain text": ""}
+_MSCOPILOT_CODE_BLOCK_CLASS = "scriptor-component-code-block"
+_MSCOPILOT_LANG_DISPLAY_TO_FENCE = {"plain text": ""}
 
 
 def html_to_markdown(html: str) -> str:
     """回答欄のHTMLをMarkdownに変換する。
 
     通常のテキストは <p> <ul> <code> などの一般的なタグで来るが、コード
-    ブロック(```言語名で囲む部分)だけは Copilot独自の仮想化コードエディタ
-    構造(_render_copilot_code_block参照)になっているため、別扱いする。
+    ブロック(```言語名で囲む部分)だけは MS Copilot独自の仮想化コードエディタ
+    構造(_render_mscopilot_code_block参照)になっているため、別扱いする。
     <pre><code class="language-xx"> 形式(単体テスト用の簡易HTML等)にも
     念のため対応する。
     """
@@ -45,8 +45,8 @@ def _render_node(node) -> str:
         return ""
     if name == "br":
         return "\n"
-    if name == "div" and _COPILOT_CODE_BLOCK_CLASS in (node.get("class") or []):
-        return _render_copilot_code_block(node)
+    if name == "div" and _MSCOPILOT_CODE_BLOCK_CLASS in (node.get("class") or []):
+        return _render_mscopilot_code_block(node)
     if name in ("p", "div"):
         return _render_children(node).strip() + "\n\n"
     if name in ("strong", "b"):
@@ -85,9 +85,9 @@ def _render_pre(node: Tag) -> str:
     return _fence_block(lang, text)
 
 
-def _render_copilot_code_block(node: Tag) -> str:
+def _render_mscopilot_code_block(node: Tag) -> str:
     lang_el = node.select_one('[data-testid="one-copilot-code-identity"] span')
-    lang = _normalize_copilot_lang(lang_el.get_text()) if lang_el is not None else ""
+    lang = _normalize_mscopilot_lang(lang_el.get_text()) if lang_el is not None else ""
 
     line_divs = node.select("[data-line-index]")
     text = "\n".join(div.get_text() for div in line_divs)
@@ -105,10 +105,10 @@ def _fence_block(lang: str, text: str) -> str:
     return body + "\n\n"
 
 
-def _normalize_copilot_lang(display_name: str) -> str:
+def _normalize_mscopilot_lang(display_name: str) -> str:
     key = display_name.strip().lower()
-    if key in _COPILOT_LANG_DISPLAY_TO_FENCE:
-        return _COPILOT_LANG_DISPLAY_TO_FENCE[key]
+    if key in _MSCOPILOT_LANG_DISPLAY_TO_FENCE:
+        return _MSCOPILOT_LANG_DISPLAY_TO_FENCE[key]
     return key.replace(" ", "")
 
 

@@ -30,7 +30,7 @@ class ResponseReader:
         self._poll_interval_s = poll_interval_ms / 1000
         self._stable_s = stable_ms / 1000
         self._timeout_s = response_timeout_s
-        # 本文(テキスト)が stable_ms 変化しなくなった後も、Copilot側では
+        # 本文(テキスト)が stable_ms 変化しなくなった後も、MS Copilot側では
         # 出典表示や評価ボタンの確定といった後処理がまだ続いていることが
         # あり、その間に次のメッセージを送ると送信ボタンが反応しないことが
         # 判明した。完了を返す前に少し待って、この後処理が終わるのを待つ。

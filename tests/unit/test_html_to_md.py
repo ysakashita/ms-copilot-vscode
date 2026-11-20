@@ -1,4 +1,4 @@
-from copilot_bridge.core.html_to_md import html_to_markdown
+from mscopilot_bridge.core.html_to_md import html_to_markdown
 
 
 def test_paragraph_and_bold():

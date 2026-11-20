@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from copilot_bridge.core.reader import ResponseReader, _confirmed_prefix
+from mscopilot_bridge.core.reader import ResponseReader, _confirmed_prefix
 
 
 def test_confirmed_prefix_empty_when_single_line():
@@ -58,7 +58,7 @@ async def test_streaming_sequence_reconstructs_full_text():
     assert collected == "Hello world\n\nSecond paragraph\n"
 
 
-def _copilot_code_block_html(lang: str, lines: list[str]) -> str:
+def _mscopilot_code_block_html(lang: str, lines: list[str]) -> str:
     line_divs = "".join(f'<div data-line-index="{i}">{line}</div>' for i, line in enumerate(lines))
     return (
         '<div class="scriptor-component-code-block">'
@@ -75,17 +75,17 @@ async def test_streaming_code_block_is_not_split_mid_formation():
     collected = ""
 
     for html in (
-        _copilot_code_block_html("", []),
-        _copilot_code_block_html("p", []),
-        _copilot_code_block_html("py", []),
-        _copilot_code_block_html("python", []),
-        _copilot_code_block_html("python", ['print "こんにちは、世界！"']),
+        _mscopilot_code_block_html("", []),
+        _mscopilot_code_block_html("p", []),
+        _mscopilot_code_block_html("py", []),
+        _mscopilot_code_block_html("python", []),
+        _mscopilot_code_block_html("python", ['print "こんにちは、世界！"']),
     ):
         new_part, sent = ResponseReader._advance(html, sent)
         # 唯一のブロックが完成するまでは何も確定しないはず
         assert new_part == ""
 
-    final_html = _copilot_code_block_html("python", ['print "こんにちは、世界！"'])
+    final_html = _mscopilot_code_block_html("python", ['print "こんにちは、世界！"'])
     async for chunk in ResponseReader._flush_remaining(final_html, sent):
         collected += chunk
 
