@@ -15,8 +15,18 @@
       { "command": "copilotBridge.openChat", "title": "Copilot Bridge: Open Chat" },
       { "command": "copilotBridge.startServer", "title": "Copilot Bridge: Start Server" },
       { "command": "copilotBridge.stopServer", "title": "Copilot Bridge: Stop Server" },
-      { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: Show Logs" }
+      { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: Show Logs" },
+      { "command": "copilotBridge.editSelection", "title": "Copilot Bridge: Edit Selection" }
     ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "copilotBridge.editSelection",
+          "when": "editorHasSelection",
+          "group": "copilotBridge"
+        }
+      ]
+    },
     "viewsContainers": {
       "activitybar": [
         { "id": "copilotBridge", "title": "Copilot", "icon": "media/icon.svg" }

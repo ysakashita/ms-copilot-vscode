@@ -29,6 +29,31 @@ export class BridgeClient {
     }
   }
 
+  /**
+   * 編集・エラー修正用。毎回新しい会話で送られ、チャットの履歴には影響しない
+   * (サーバー側の /api/generate は ConversationManager に触れない設計)。
+   */
+  async generate(model: string, prompt: string): Promise<string> {
+    const resp = await fetch(`${this.apiBase}/api/generate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, prompt, stream: false }),
+    });
+    const text = await resp.text();
+    if (!resp.ok) {
+      let detail = text;
+      try {
+        detail = JSON.parse(text).detail ?? text;
+      } catch {
+        // レスポンスがJSONでない場合はそのまま使う
+      }
+      throw new Error(detail);
+    }
+    const line = text.trim().split("\n")[0] ?? "";
+    const parsed = JSON.parse(line);
+    return parsed.response as string;
+  }
+
   /** 増えた分のテキストを順に返す。サーバーがエラー行を送ってきたら例外を投げる。 */
   async *chat(model: string, messages: ChatMessage[], signal?: AbortSignal): AsyncGenerator<string> {
     const resp = await fetch(`${this.apiBase}/api/chat`, {

@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { ChatViewProvider } from "./chatView";
 import { startServer, stopServer, showLogs } from "./commands";
+import { registerEditCommand } from "./edit";
 import { StatusBarManager } from "./status";
 
 function getConfig() {
@@ -30,6 +31,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("copilotBridge.showLogs", showLogs),
     vscode.commands.registerCommand("copilotBridge.statusMenu", () => statusBar.showMenu())
   );
+
+  registerEditCommand(context, makeClient, () => getConfig().get<string>("model", "copilot"));
 }
 
 export function deactivate(): void {}
