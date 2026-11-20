@@ -1,6 +1,6 @@
 # Copilot Bridge
 
-Copilot Web(既定は会社アカウント向けの`m365.cloud.microsoft`、個人アカウントなら`copilot.microsoft.com`)をPlaywrightで操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でCopilotを使えるようにする。
+Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でCopilotを使えるようにする。
 
 詳細な仕様は元の設計書を参照。
 
@@ -42,16 +42,13 @@ uv run --extra dev playwright install chromium   # 初回のみ
 
 ### 初回ログイン(必ず先にこちらを実行する)
 
-`cli.py`やサーバーはログイン判定を10秒ほどしか待たずに失敗してブラウザを閉じてしまうため、**初回ログイン(特に会社アカウントのEntra ID認証でパスワード入力やMFAに時間がかかる場合)に使うと、入力の途中でブラウザが落ちる**。初回ログインは必ず`scripts/spike_explore.py`で行うこと(タイムアウトせず、Enterキーを押すまで待ち続ける)。
+`cli.py`やサーバーはログイン判定を10秒ほどしか待たずに失敗してブラウザを閉じてしまうため、**初回ログイン(パスワード入力やMFAに時間がかかる場合)に使うと、入力の途中でブラウザが落ちる**。初回ログインは必ず`scripts/spike_explore.py`で行うこと(タイムアウトせず、Enterキーを押すまで待ち続ける)。
 
 ```bash
-# 個人アカウント(copilot.microsoft.com)
 PROFILE_DIR=.spike-profile uv run python scripts/spike_explore.py
-
-# 会社アカウント(m365.cloud.microsoft) — 個人用プロファイルと混ざらないよう別名にする
-COPILOT_URL=https://m365.cloud.microsoft/chat PROFILE_DIR=.work-profile \
-  uv run python scripts/spike_explore.py
 ```
+
+`COPILOT_URL`を指定しない場合は既定値(`https://m365.cloud.microsoft/chat`)が使われる。別のURL・アカウントを使う場合は`COPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
 
 ブラウザが開いたらログインを済ませ、ターミナルで「ログインを終えたら Enter」のところでEnterを押す。以降は同じ`PROFILE_DIR`にログイン状態が残るので、ログインが終わったら質問を送らずに空欄Enter→Enterで終了してよい。
 
@@ -117,7 +114,7 @@ models:
 
 | 変数 | 既定値 | 内容 |
 | --- | --- | --- |
-| `COPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL(個人アカウントの場合は`https://copilot.microsoft.com/`に変更する) |
+| `COPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL |
 | `PROFILE_DIR` | `/data/profile` | ブラウザプロファイルの保存先 |
 | `CDP_PORT` | `9222` | 初回ログイン用のChrome DevTools Protocolポート |
 | `MODEL_NAME` | `copilot` | Ollama APIで見せるモデル名 |
