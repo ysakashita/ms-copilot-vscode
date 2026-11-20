@@ -1,11 +1,14 @@
 // Webview内の描画(markdown-it によるMarkdown表示、入力欄、停止/新しい会話ボタン)
+//
+// このファイルはモジュールシステムを使わない素のスクリプトとしてコンパイル
+// される(tsconfig.webview.json)。markdown-it は同じHTMLで先に読み込む
+// vendor/markdown-it.min.js がグローバル変数 `markdownit` を提供する。
 
-import MarkdownIt from "markdown-it";
-
+declare const markdownit: (options: Record<string, unknown>) => { render(src: string): string };
 declare function acquireVsCodeApi(): { postMessage: (message: unknown) => void };
 
 const vscode = acquireVsCodeApi();
-const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
+const md = markdownit({ html: false, linkify: true, breaks: true });
 
 type HostToWebviewMessage =
   | { type: "userMessage"; text: string }

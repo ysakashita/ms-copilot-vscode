@@ -64,18 +64,16 @@
     }
   },
   "scripts": {
-    "build": "node esbuild.mjs",
-    "watch": "node esbuild.mjs --watch",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.webview.json && cp node_modules/markdown-it/dist/markdown-it.min.js dist/webview/markdown-it.min.js",
+    "watch": "tsc -p tsconfig.json --watch",
     "package": "vsce package",
     "pretest": "npm run build",
     "test": "echo \"TODO: add tests\""
   },
   "devDependencies": {
-    "@types/markdown-it": "^14.1.2",
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.90.0",
     "@vscode/vsce": "^3.0.0",
-    "esbuild": "^0.23.0",
     "typescript": "^5.5.0"
   },
   "dependencies": {

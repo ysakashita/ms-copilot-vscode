@@ -1,7 +1,7 @@
 .vscode/**
 src/**
 tsconfig.json
-esbuild.mjs
+tsconfig.webview.json
 node_modules/**
 **/*.map
 .gitignore
