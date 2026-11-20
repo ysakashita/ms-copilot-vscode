@@ -23,11 +23,11 @@ const root = document.getElementById("root")!;
 root.innerHTML = `
   <div id="log"></div>
   <div id="composer">
-    <textarea id="input" placeholder="質問を入力(Ctrl+Enterで送信)"></textarea>
+    <textarea id="input" placeholder="Type a message (Ctrl+Enter to send)"></textarea>
     <div id="buttons">
-      <button id="newChatBtn">新しい会話</button>
-      <button id="sendBtn">送信</button>
-      <button id="stopBtn" disabled>停止</button>
+      <button id="newChatBtn">New Chat</button>
+      <button id="sendBtn">Send</button>
+      <button id="stopBtn" disabled>Stop</button>
     </div>
   </div>
 `;
