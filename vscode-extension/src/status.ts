@@ -56,10 +56,10 @@ export class StatusBarManager implements vscode.Disposable {
   async showMenu(): Promise<void> {
     const pick = await vscode.window.showQuickPick(
       [
-        { label: "チャットを開く", action: "openChat" },
-        { label: "サーバーを起動", action: "startServer" },
-        { label: "サーバーを停止", action: "stopServer" },
-        { label: "ログを表示", action: "showLogs" },
+        { label: "Open Chat", action: "openChat" },
+        { label: "Start Server", action: "startServer" },
+        { label: "Stop Server", action: "stopServer" },
+        { label: "Show Logs", action: "showLogs" },
       ],
       { placeHolder: "Copilot Bridge" }
     );

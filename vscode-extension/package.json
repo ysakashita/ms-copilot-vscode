@@ -12,10 +12,10 @@
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
-      { "command": "copilotBridge.openChat", "title": "Copilot Bridge: チャットを開く" },
-      { "command": "copilotBridge.startServer", "title": "Copilot Bridge: サーバーを起動" },
-      { "command": "copilotBridge.stopServer", "title": "Copilot Bridge: サーバーを停止" },
-      { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: ログを表示" }
+      { "command": "copilotBridge.openChat", "title": "Copilot Bridge: Open Chat" },
+      { "command": "copilotBridge.startServer", "title": "Copilot Bridge: Start Server" },
+      { "command": "copilotBridge.stopServer", "title": "Copilot Bridge: Stop Server" },
+      { "command": "copilotBridge.showLogs", "title": "Copilot Bridge: Show Logs" }
     ],
     "viewsContainers": {
       "activitybar": [
