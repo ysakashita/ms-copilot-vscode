@@ -111,22 +111,38 @@ export async function showDiffAndApply(
 
   await vscode.commands.executeCommand("vscode.diff", document.uri, virtualUri, title);
 
-  const choice = await vscode.window.showInformationMessage("Copilot suggested an edit.", "Apply", "Discard");
-  if (choice !== "Apply") {
-    return;
-  }
+  try {
+    const choice = await vscode.window.showInformationMessage("Copilot suggested an edit.", "Apply", "Discard");
+    if (choice !== "Apply") {
+      return;
+    }
 
-  // 送信後に元の範囲が書き換えられていたら適用しない(上書き事故を防ぐ)
-  if (document.getText(range) !== originalText) {
-    vscode.window.showWarningMessage(
-      "Copilot Bridge: The original code changed since the edit was requested; not applying."
-    );
-    return;
-  }
+    // 送信後に元の範囲が書き換えられていたら適用しない(上書き事故を防ぐ)
+    if (document.getText(range) !== originalText) {
+      vscode.window.showWarningMessage(
+        "Copilot Bridge: The original code changed since the edit was requested; not applying."
+      );
+      return;
+    }
 
-  const edit = new vscode.WorkspaceEdit();
-  edit.replace(document.uri, range, newCode);
-  await vscode.workspace.applyEdit(edit);
+    const edit = new vscode.WorkspaceEdit();
+    edit.replace(document.uri, range, newCode);
+    await vscode.workspace.applyEdit(edit);
+  } finally {
+    // Apply/Discardのどちらでも、ユーザーが手動で閉じる手間をなくすため自動で閉じる
+    await closeDiffTab(virtualUri);
+  }
+}
+
+function closeDiffTab(virtualUri: vscode.Uri): Thenable<unknown> {
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      if (tab.input instanceof vscode.TabInputTextDiff && tab.input.modified.toString() === virtualUri.toString()) {
+        return vscode.window.tabGroups.close(tab);
+      }
+    }
+  }
+  return Promise.resolve();
 }
 
 export function registerEditCommand(
