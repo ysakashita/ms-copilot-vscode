@@ -10,6 +10,10 @@ const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 // 余裕(約800文字)を差し引いた上で、さらに安全マージンを持たせる
 const MAX_CHUNK_CHARS = 6000;
 
+// この数を超えてMS Copilotとの往復が必要になる場合は、時間がかかる上に会話が
+// 長くなりすぎて回答が不安定(空になることも)なため、事前に確認を挟む
+const MAX_CHUNKS_WITHOUT_CONFIRM = 3;
+
 interface ProjectFile {
   relPath: string;
   languageId: string;
@@ -165,6 +169,19 @@ async function askProject(
 
     const chunks = chunkFiles(files, MAX_CHUNK_CHARS);
 
+    if (chunks.length > MAX_CHUNKS_WITHOUT_CONFIRM) {
+      const choice = await vscode.window.showWarningMessage(
+        `MS Copilot Bridge: This project needs ${chunks.length} separate messages to MS Copilot, which will take a while ` +
+          "and may produce an unreliable or empty answer once the conversation gets this long. Consider asking about " +
+          "specific files instead (Edit Multiple Files). Continue anyway?",
+        "Continue",
+        "Cancel"
+      );
+      if (choice !== "Continue") {
+        return;
+      }
+    }
+
     let response: string;
     try {
       response = await vscode.window.withProgress(
@@ -187,6 +204,11 @@ async function askProject(
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       vscode.window.showErrorMessage(`MS Copilot Bridge: Request failed — ${friendlyErrorMessage(message)}`);
+      return;
+    }
+
+    if (!response.trim()) {
+      vscode.window.showWarningMessage("MS Copilot Bridge: MS Copilot's reply was empty. Try again.");
       return;
     }
 
