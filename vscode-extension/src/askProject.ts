@@ -6,20 +6,57 @@ import { PendingActionHost } from "./pendingActionHost";
 
 const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 
+// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、余裕を持った目安でチャンクに分ける
+const MAX_CHUNK_CHARS = 8000;
+
+interface ProjectFile {
+  relPath: string;
+  languageId: string;
+  content: string;
+}
+
 interface FileBlock {
   relPath: string;
   content: string;
 }
 
-function buildPrompt(
-  files: { relPath: string; languageId: string; content: string }[],
-  instruction: string
-): string {
-  const fileSections = files
-    .map((f) => `File (${f.relPath}):\n\`\`\`${f.languageId}\n${f.content}\n\`\`\``)
-    .join("\n\n");
+function renderFileSections(files: ProjectFile[]): string {
+  return files.map((f) => `File (${f.relPath}):\n\`\`\`${f.languageId}\n${f.content}\n\`\`\``).join("\n\n");
+}
 
-  return `You are helping with the project below. Answer the request using the full content of its files given below.
+function chunkFiles(files: ProjectFile[], maxChars: number): ProjectFile[][] {
+  const chunks: ProjectFile[][] = [];
+  let current: ProjectFile[] = [];
+  let currentSize = 0;
+  for (const file of files) {
+    const size = file.relPath.length + file.content.length + 20;
+    if (current.length > 0 && currentSize + size > maxChars) {
+      chunks.push(current);
+      current = [];
+      currentSize = 0;
+    }
+    current.push(file);
+    currentSize += size;
+  }
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+  return chunks;
+}
+
+function buildPrimingPrompt(files: ProjectFile[], part: number, total: number): string {
+  return `This is part ${part} of ${total} of a project's files. Just briefly acknowledge receiving them —
+do not answer any question yet. More files and the actual request will follow in later messages.
+
+[Project files, part ${part}/${total}]
+${renderFileSections(files)}
+`;
+}
+
+function buildFinalPrompt(files: ProjectFile[], instruction: string, part: number, total: number): string {
+  const partLabel = total > 1 ? ` (part ${part}/${total}, final)` : "";
+  return `You are helping with the project described across this conversation${partLabel}. Answer the request below
+using the full content of all the files you've seen (including earlier messages in this conversation).
 
 - If the request is just a question and does not require creating or changing any file, answer in plain text only (no code blocks, no "### FILE:" markers).
 - If the request requires creating a new file or changing an existing one, output each such file as:
@@ -32,8 +69,8 @@ function buildPrompt(
 [Request]
 ${instruction}
 
-[Project files]
-${fileSections}
+[Project files${partLabel}]
+${renderFileSections(files)}
 `;
 }
 
@@ -125,13 +162,26 @@ async function askProject(
       content: document.getText(),
     }));
 
-    const prompt = buildPrompt(files, instruction);
+    const chunks = chunkFiles(files, MAX_CHUNK_CHARS);
 
     let response: string;
     try {
       response = await vscode.window.withProgress(
         { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
-        () => client().chatOnce(modelName(), [{ role: "user", content: prompt }])
+        async (progress) => {
+          let last = "";
+          for (let i = 0; i < chunks.length; i++) {
+            const isLast = i === chunks.length - 1;
+            if (chunks.length > 1) {
+              progress.report({ message: `Sending files (${i + 1}/${chunks.length})…` });
+            }
+            const chunkPrompt = isLast
+              ? buildFinalPrompt(chunks[i], instruction, i + 1, chunks.length)
+              : buildPrimingPrompt(chunks[i], i + 1, chunks.length);
+            last = await client().chatOnce(modelName(), [{ role: "user", content: chunkPrompt }]);
+          }
+          return last;
+        }
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
