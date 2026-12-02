@@ -113,6 +113,30 @@
           "type": "number",
           "default": 30,
           "description": "エラー修正時に診断箇所の前後何行をMS Copilotへの指示に含めるか"
+        },
+        "msCopilotBridge.maxInputChars": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "description": "サーバー起動時に MAX_INPUT_CHARS として渡す値(1リクエストの最大文字数)。0ならサーバー側の既定値(10000)を使う"
+        },
+        "msCopilotBridge.maxChunkChars": {
+          "type": "number",
+          "default": 6000,
+          "minimum": 1000,
+          "description": "Ask About Project で1メッセージに入れるファイル内容の最大文字数。これを超えると複数メッセージに分割して送る。テンプレート分の余裕を見て MAX_INPUT_CHARS より小さくすること"
+        },
+        "msCopilotBridge.maxChunksWithoutConfirm": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "description": "Ask About Project で分割数がこの値を超えると、送信前に確認する"
+        },
+        "msCopilotBridge.maxSingleFileChars": {
+          "type": "number",
+          "default": 8000,
+          "minimum": 1,
+          "description": "複数ファイル編集/Ask About Project の対象にする1ファイルの最大文字数。これより大きいファイルは読み飛ばす"
         }
       }
     }

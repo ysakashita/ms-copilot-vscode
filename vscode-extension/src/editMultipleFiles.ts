@@ -14,7 +14,9 @@ interface TargetFile {
 const FILE_COUNT_CONFIRM_THRESHOLD = 20;
 
 // これより大きい単一ファイルは、それだけでMAX_INPUT_CHARS(既定10000)を超えるため読み飛ばす
-const MAX_SINGLE_FILE_CHARS = 8000;
+function maxSingleFileChars(): number {
+  return vscode.workspace.getConfiguration("msCopilotBridge").get<number>("maxSingleFileChars", 8000);
+}
 
 async function filterToFiles(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
   const result: vscode.Uri[] = [];
@@ -130,10 +132,11 @@ async function requestMultiFileEdits(
 export async function openAsTextFiles(uris: vscode.Uri[]): Promise<{ files: TargetFile[]; skipped: string[] }> {
   const files: TargetFile[] = [];
   const skipped: string[] = [];
+  const maxChars = maxSingleFileChars();
   for (const uri of uris) {
     try {
       const document = await vscode.workspace.openTextDocument(uri);
-      if (document.getText().length > MAX_SINGLE_FILE_CHARS) {
+      if (document.getText().length > maxChars) {
         skipped.push(`${vscode.workspace.asRelativePath(uri)} (too large)`);
         continue;
       }

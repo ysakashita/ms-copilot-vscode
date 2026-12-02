@@ -23,6 +23,7 @@ export function startServer(): void {
   const config = getConfig();
   const bridgeDir = config.get<string>("bridgeDir", "");
   const profileDir = config.get<string>("profileDir", "");
+  const maxInputChars = config.get<number>("maxInputChars", 0);
   const apiBase = config.get<string>("apiBase", "http://localhost:11434");
   const port = portFromApiBase(apiBase);
 
@@ -36,8 +37,9 @@ export function startServer(): void {
     terminal.sendText(`cd "${bridgeDir}"`);
   }
   const profilePrefix = profileDir ? `PROFILE_DIR="${profileDir}" ` : "";
+  const maxInputPrefix = maxInputChars > 0 ? `MAX_INPUT_CHARS=${Math.floor(maxInputChars)} ` : "";
   terminal.sendText(
-    `${profilePrefix}uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
+    `${profilePrefix}${maxInputPrefix}uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
   );
 }
 

@@ -7,7 +7,7 @@ const SCHEME = "mscopilot-bridge-edit";
 
 export function friendlyErrorMessage(message: string): string {
   if (message.includes("MAX_INPUT_CHARS")) {
-    return `${message} — try increasing MAX_INPUT_CHARS when starting the server (e.g. "MAX_INPUT_CHARS=50000 make server"), or send fewer files.`;
+    return `${message} — try increasing the "msCopilotBridge.maxInputChars" setting and restarting the server (or start it with e.g. "MAX_INPUT_CHARS=50000 make server"), or send fewer files.`;
   }
   return message;
 }

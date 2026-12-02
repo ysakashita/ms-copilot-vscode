@@ -6,11 +6,15 @@ import { PendingActionHost } from "./pendingActionHost";
 
 const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 
-// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、テンプレート分の余裕を含めて設定
-const MAX_CHUNK_CHARS = 6000;
+// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、テンプレート分の余裕を含めて設定する
+function maxChunkChars(): number {
+  return vscode.workspace.getConfiguration("msCopilotBridge").get<number>("maxChunkChars", 6000);
+}
 
 // この数を超える往復が必要な場合は時間がかかり、応答も不安定になりやすいため確認を挟む
-const MAX_CHUNKS_WITHOUT_CONFIRM = 3;
+function maxChunksWithoutConfirm(): number {
+  return vscode.workspace.getConfiguration("msCopilotBridge").get<number>("maxChunksWithoutConfirm", 3);
+}
 
 interface ProjectFile {
   relPath: string;
@@ -178,9 +182,9 @@ async function askProject(
       content: document.getText(),
     }));
 
-    const chunks = chunkFiles(files, MAX_CHUNK_CHARS);
+    const chunks = chunkFiles(files, maxChunkChars());
 
-    if (chunks.length > MAX_CHUNKS_WITHOUT_CONFIRM) {
+    if (chunks.length > maxChunksWithoutConfirm()) {
       const choice = await vscode.window.showWarningMessage(
         `MS Copilot Bridge: This project needs ${chunks.length} separate messages to MS Copilot, which will take a while ` +
           "and may time out (RESPONSE_TIMEOUT_S) or produce an unreliable/empty answer once the conversation gets this " +
