@@ -18,13 +18,20 @@
       { "command": "msCopilotBridge.stopServer", "title": "MS Copilot Bridge: Stop Server" },
       { "command": "msCopilotBridge.showLogs", "title": "MS Copilot Bridge: Show Logs" },
       { "command": "msCopilotBridge.editSelection", "title": "MS Copilot Bridge: Edit Selection" },
-      { "command": "msCopilotBridge.fixFromError", "title": "MS Copilot Bridge: Fix from Error Message" }
+      { "command": "msCopilotBridge.fixFromError", "title": "MS Copilot Bridge: Fix from Error Message" },
+      { "command": "msCopilotBridge.editMultipleFiles", "title": "MS Copilot Bridge: Edit Multiple Files" }
     ],
     "menus": {
       "editor/context": [
         {
           "command": "msCopilotBridge.editSelection",
           "when": "editorHasSelection",
+          "group": "msCopilotBridge"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "msCopilotBridge.editMultipleFiles",
           "group": "msCopilotBridge"
         }
       ]

@@ -3,6 +3,7 @@ import { BridgeClient } from "./api";
 import { ChatViewProvider } from "./chatView";
 import { startServer, stopServer, showLogs } from "./commands";
 import { createEditContentProvider, registerEditCommand, registerFixCommand } from "./edit";
+import { registerEditMultipleFilesCommand } from "./editMultipleFiles";
 import { registerFixFromErrorCommand } from "./fixFromError";
 import { StatusBarManager } from "./status";
 
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): void {
     () => getConfig().get<string>("model", "mscopilot"),
     () => getConfig().get<number>("fixContextLines", 30)
   );
+  registerEditMultipleFilesCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
 }
 
 export function deactivate(): void {}

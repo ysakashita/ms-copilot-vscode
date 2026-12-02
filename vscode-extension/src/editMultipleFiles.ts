@@ -1,0 +1,177 @@
+// 複数ファイルをまとめて編集する(Working Set方式)
+
+import * as vscode from "vscode";
+import { BridgeClient } from "./api";
+import { extractCodeBlocks } from "./codeExtract";
+import { EditContentProvider, showDiffAndApply } from "./edit";
+
+interface TargetFile {
+  uri: vscode.Uri;
+  document: vscode.TextDocument;
+}
+
+async function resolveTargetFiles(uri: vscode.Uri | undefined, uris: vscode.Uri[] | undefined): Promise<vscode.Uri[]> {
+  const explicit = uris && uris.length > 0 ? uris : uri ? [uri] : [];
+  if (explicit.length > 0) {
+    return filterToFiles(explicit);
+  }
+
+  const openUris = new Map<string, vscode.Uri>();
+  for (const group of vscode.window.tabGroups.all) {
+    for (const tab of group.tabs) {
+      if (tab.input instanceof vscode.TabInputText) {
+        openUris.set(tab.input.uri.toString(), tab.input.uri);
+      }
+    }
+  }
+  if (openUris.size === 0) {
+    vscode.window.showInformationMessage(
+      "MS Copilot Bridge: No files to pick from. Select files in the Explorer or open some editors first."
+    );
+    return [];
+  }
+
+  const items = [...openUris.values()].map((u) => ({
+    label: vscode.workspace.asRelativePath(u),
+    uri: u,
+  }));
+  const picked = await vscode.window.showQuickPick(items, {
+    canPickMany: true,
+    placeHolder: "Select the files to edit together",
+  });
+  if (!picked || picked.length === 0) {
+    return [];
+  }
+  return filterToFiles(picked.map((p) => p.uri));
+}
+
+async function filterToFiles(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
+  const result: vscode.Uri[] = [];
+  const seen = new Set<string>();
+  for (const uri of uris) {
+    const key = uri.toString();
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    try {
+      const stat = await vscode.workspace.fs.stat(uri);
+      if (stat.type === vscode.FileType.File) {
+        result.push(uri);
+      }
+    } catch {
+      // 存在しない・アクセスできないパスは無視する
+    }
+  }
+  return result;
+}
+
+function buildMultiFilePrompt(files: TargetFile[], instruction: string): string {
+  const fileSections = files
+    .map((f, i) => {
+      const relPath = vscode.workspace.asRelativePath(f.uri);
+      const lang = f.document.languageId;
+      const content = f.document.getText();
+      return `File ${i + 1} (${relPath}):\n\`\`\`${lang}\n${content}\n\`\`\``;
+    })
+    .join("\n\n");
+
+  return `Rewrite the following ${files.length} files according to the instructions below.
+Return exactly ${files.length} code block(s), one per file, in the same order as given below,
+and nothing else (no explanations, no file names, no extra text before, between, or after the blocks).
+
+[Instruction]
+${instruction}
+
+[Files]
+${fileSections}
+`;
+}
+
+/** 複数ファイルの編集をCopilotに依頼し、ファイルごとのコードを順番通りに返す(失敗時はnull)。 */
+async function requestMultiFileEdits(
+  client: BridgeClient,
+  model: string,
+  files: TargetFile[],
+  instruction: string
+): Promise<string[] | null> {
+  const prompt = buildMultiFilePrompt(files, instruction);
+
+  let response: string;
+  try {
+    response = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
+      () => client.generate(model, prompt)
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${message}`);
+    return null;
+  }
+
+  // サーバー側(EXTRACT_CODE_FOR_EDIT)が先頭の開始フェンス行を取り除いているため、
+  // 1ファイル目の開始フェンスを復元してから、通常のコードブロック抽出にかける。
+  const blocks = extractCodeBlocks("```\n" + response);
+  if (blocks.length !== files.length) {
+    vscode.window.showWarningMessage(
+      `MS Copilot Bridge: Expected ${files.length} code block(s) in the reply but got ${blocks.length}. Check the chat view instead.`
+    );
+    return null;
+  }
+  return blocks;
+}
+
+function wholeFileRange(document: vscode.TextDocument): vscode.Range {
+  return new vscode.Range(new vscode.Position(0, 0), document.lineAt(document.lineCount - 1).range.end);
+}
+
+export function registerEditMultipleFilesCommand(
+  context: vscode.ExtensionContext,
+  provider: EditContentProvider,
+  client: () => BridgeClient,
+  modelName: () => string
+): void {
+  context.subscriptions.push(
+    vscode.commands.registerCommand(
+      "msCopilotBridge.editMultipleFiles",
+      (uri?: vscode.Uri, uris?: vscode.Uri[]) => void editMultipleFiles(client, modelName, provider, uri, uris)
+    )
+  );
+}
+
+async function editMultipleFiles(
+  client: () => BridgeClient,
+  modelName: () => string,
+  provider: EditContentProvider,
+  uri: vscode.Uri | undefined,
+  uris: vscode.Uri[] | undefined
+): Promise<void> {
+  const targetUris = await resolveTargetFiles(uri, uris);
+  if (targetUris.length === 0) {
+    return;
+  }
+
+  const instruction = await vscode.window.showInputBox({
+    prompt: `What would you like MS Copilot to do with these ${targetUris.length} file(s)?`,
+    placeHolder: "e.g. Rename the function doThing to performAction everywhere",
+  });
+  if (!instruction) {
+    return;
+  }
+
+  const files: TargetFile[] = [];
+  for (const u of targetUris) {
+    files.push({ uri: u, document: await vscode.workspace.openTextDocument(u) });
+  }
+
+  const editedContents = await requestMultiFileEdits(client(), modelName(), files, instruction);
+  if (editedContents === null) {
+    return;
+  }
+
+  for (let i = 0; i < files.length; i++) {
+    const { uri: fileUri, document } = files[i];
+    const relPath = vscode.workspace.asRelativePath(fileUri);
+    await showDiffAndApply(provider, document, wholeFileRange(document), editedContents[i], `MS Copilot Edit: ${relPath}`);
+  }
+}
