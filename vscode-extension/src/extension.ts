@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
+import { registerAskProjectCommand } from "./askProject";
 import { ChatViewProvider } from "./chatView";
 import { startServer, stopServer, showLogs } from "./commands";
 import { createEditContentProvider, registerEditCommand, registerFixCommand } from "./edit";
@@ -51,6 +52,7 @@ export function activate(context: vscode.ExtensionContext): void {
     () => getConfig().get<number>("fixContextLines", 30)
   );
   registerEditMultipleFilesCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
+  registerAskProjectCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
 }
 
 export function deactivate(): void {}

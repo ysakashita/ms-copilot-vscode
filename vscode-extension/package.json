@@ -20,7 +20,8 @@
       { "command": "msCopilotBridge.editSelection", "title": "MS Copilot Bridge: Edit Selection" },
       { "command": "msCopilotBridge.fixFromError", "title": "MS Copilot Bridge: Fix from Error Message" },
       { "command": "msCopilotBridge.editMultipleFiles", "title": "MS Copilot Bridge: Edit Multiple Files" },
-      { "command": "msCopilotBridge.editAllFiles", "title": "MS Copilot Bridge: Edit All Files in Workspace" }
+      { "command": "msCopilotBridge.editAllFiles", "title": "MS Copilot Bridge: Edit All Files in Workspace" },
+      { "command": "msCopilotBridge.askProject", "title": "MS Copilot Bridge: Ask About Project" }
     ],
     "menus": {
       "editor/context": [

@@ -54,6 +54,32 @@ export class BridgeClient {
     return parsed.response as string;
   }
 
+  /**
+   * ワンショットの質問・調査用。/api/chat を stream:false で呼び、
+   * 会話全体の回答をまとめて返す。サイドバーのチャット履歴とは無関係の
+   * 単発メッセージ配列を渡す(継続判定は壊れない設計 — ConversationManager
+   * は前回の digest と一致しなければ安全に新規会話として扱うため)。
+   */
+  async chatOnce(model: string, messages: ChatMessage[]): Promise<string> {
+    const resp = await fetch(`${this.apiBase}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages, stream: false }),
+    });
+    const text = await resp.text();
+    if (!resp.ok) {
+      let detail = text;
+      try {
+        detail = JSON.parse(text).detail ?? text;
+      } catch {
+        // レスポンスがJSONでない場合はそのまま使う
+      }
+      throw new Error(detail);
+    }
+    const parsed = JSON.parse(text);
+    return parsed.message.content as string;
+  }
+
   /** 増えた分のテキストを順に返す。サーバーがエラー行を送ってきたら例外を投げる。 */
   async *chat(model: string, messages: ChatMessage[], signal?: AbortSignal): AsyncGenerator<string> {
     const resp = await fetch(`${this.apiBase}/api/chat`, {

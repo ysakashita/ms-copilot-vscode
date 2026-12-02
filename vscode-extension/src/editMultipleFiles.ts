@@ -148,8 +148,40 @@ async function requestMultiFileEdits(
   return blocks;
 }
 
-function wholeFileRange(document: vscode.TextDocument): vscode.Range {
+export function wholeFileRange(document: vscode.TextDocument): vscode.Range {
   return new vscode.Range(new vscode.Position(0, 0), document.lineAt(document.lineCount - 1).range.end);
+}
+
+/**
+ * ワークスペース全体のファイルを集める(files.exclude/search.exclude/.gitignore を
+ * 自動的に尊重しつつ、依存ライブラリ等を念のため二重に除外する)。
+ * ファイル数が多い場合は確認を挟み、キャンセルされたりファイルが無ければ null を返す。
+ */
+export async function gatherAllWorkspaceFiles(): Promise<vscode.Uri[] | null> {
+  if (!vscode.workspace.workspaceFolders || vscode.workspace.workspaceFolders.length === 0) {
+    vscode.window.showInformationMessage("MS Copilot Bridge: Open a folder first.");
+    return null;
+  }
+
+  const found = await vscode.workspace.findFiles("**/*");
+  const targetUris = await filterToFiles(found);
+  if (targetUris.length === 0) {
+    vscode.window.showWarningMessage("MS Copilot Bridge: No files found in the workspace.");
+    return null;
+  }
+
+  if (targetUris.length > FILE_COUNT_CONFIRM_THRESHOLD) {
+    const choice = await vscode.window.showWarningMessage(
+      `MS Copilot Bridge: This will send ${targetUris.length} files in one request, which may exceed the input limit or produce a poor result. Continue?`,
+      "Continue",
+      "Cancel"
+    );
+    if (choice !== "Continue") {
+      return null;
+    }
+  }
+
+  return targetUris;
 }
 
 async function promptInstructionAndEdit(
@@ -211,29 +243,9 @@ async function editAllFiles(
   modelName: () => string,
   provider: EditContentProvider
 ): Promise<void> {
-  if (!vscode.workspace.workspaceFolders || vscode.workspace.workspaceFolders.length === 0) {
-    vscode.window.showInformationMessage("MS Copilot Bridge: Open a folder first.");
+  const targetUris = await gatherAllWorkspaceFiles();
+  if (targetUris === null) {
     return;
   }
-
-  // exclude を省略することで files.exclude/search.exclude/.gitignore を自動的に尊重する
-  const found = await vscode.workspace.findFiles("**/*");
-  const targetUris = await filterToFiles(found);
-  if (targetUris.length === 0) {
-    vscode.window.showWarningMessage("MS Copilot Bridge: No files found in the workspace.");
-    return;
-  }
-
-  if (targetUris.length > FILE_COUNT_CONFIRM_THRESHOLD) {
-    const choice = await vscode.window.showWarningMessage(
-      `MS Copilot Bridge: This will send ${targetUris.length} files in one request, which may exceed the input limit or produce a poor result. Continue?`,
-      "Continue",
-      "Cancel"
-    );
-    if (choice !== "Continue") {
-      return;
-    }
-  }
-
   await promptInstructionAndEdit(client, modelName, provider, targetUris);
 }
