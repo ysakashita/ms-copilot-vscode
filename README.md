@@ -2,21 +2,12 @@
 
 MS Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でMS Copilotを使えるようにする。
 
-## 構成
-
-- `src/mscopilot_bridge/core/` — Playwright操作・会話管理・Markdown変換など、Ollamaの形式を知らないコア層
-- `src/mscopilot_bridge/server/` — FastAPIによるOllama互換API
-- `config/selectors.yaml` — 画面要素のセレクタ(MS Copilot Web側の変更があれば調査し直す)
-- `scripts/spike_explore.py` — 画面調査用の使い捨てスクリプト
-- `tests/` — 単体テスト・サーバーテスト(偽物ドライバーでブラウザなしに実行可能)
-- `vscode-extension/` — 専用VS Code拡張
-
 ## 必要なもの
 
 - Python 3.11以上([uv](https://docs.astral.sh/uv/)があれば使うが、無くてもpip+venvで動く)
 - Microsoftアカウント(MS Copilot Webにログインできるもの)
 
-## ローカルでの動作確認(ブラウザが手元で開く)
+## セットアップ
 
 ```bash
 make setup   # Python依存関係 + Playwright Chromiumをインストール
@@ -24,27 +15,21 @@ make setup   # Python依存関係 + Playwright Chromiumをインストール
 
 ### 初回ログイン(必ず先にこちらを実行する)
 
-`cli.py`やサーバーはログイン判定を10秒ほどしか待たずに失敗してブラウザを閉じてしまうため、**初回ログイン(パスワード入力やMFAに時間がかかる場合)に使うと、入力の途中でブラウザが落ちる**。初回ログインは必ず`scripts/spike_explore.py`で行うこと(タイムアウトせず、Enterキーを押すまで待ち続ける)。
+通常のサーバー起動はログイン判定を10秒ほどしか待たずに失敗してブラウザを閉じてしまうため、**初回ログイン(パスワード入力やMFAに時間がかかる場合)に使うと、入力の途中でブラウザが落ちる**。初回ログインは必ず以下で行うこと(タイムアウトせず、Enterキーを押すまで待ち続ける)。
 
 ```bash
 make login
 ```
 
-`MSCOPILOT_URL`・`PROFILE_DIR`を指定しない場合は既定値(それぞれ`https://m365.cloud.microsoft/chat`・`$HOME/.spike-profile`)が使われる。別のURL・アカウントを使う場合は`MSCOPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
+ブラウザが開いたらログインを済ませ、ターミナルで「ログインを終えたら Enter」のところでEnterを押す。以降はログイン状態が残るので、ログインが終わったら質問を送らずに空欄Enter→Enterで終了してよい。
 
-ブラウザが開いたらログインを済ませ、ターミナルで「ログインを終えたら Enter」のところでEnterを押す。以降は同じ`PROFILE_DIR`にログイン状態が残るので、ログインが終わったら質問を送らずに空欄Enter→Enterで終了してよい。
+別のURL・アカウントを使う場合は、`MSCOPILOT_URL`と`PROFILE_DIR`(プロファイルが混ざらないよう別名にする)を環境変数で指定する。
 
-### 通常の動作確認
-
-ログイン済みのプロファイルができたら、サーバーを起動する。
+### サーバーの起動
 
 ```bash
 make server
 ```
-
-(別のプロファイルを使う場合のみ`PROFILE_DIR`を指定する。)
-
-`LOG_LEVEL=DEBUG`を付けると、リクエストごとのプロンプト・回答本文もログに出る(個人のコードが残るため通常は付けない)。
 
 ## 専用VS Code拡張
 
@@ -73,8 +58,6 @@ make server
 | Ask About Project | `Cmd+Alt+Q` |
 | Fix from Error Message | `Cmd+Alt+F` |
 
-(`Cmd+K`始まりのチェインキーは他の拡張機能と衝突しやすいため使っていない。例: kubernetes-snippets拡張が`Cmd+K Cmd+E`に`secrets.base64Encode`を割り当てており、以前はそちらが実行されてしまっていた。)
-
 他の拡張と衝突する場合は、VS Codeの「キーボードショートカット」設定(`Cmd+K Cmd+S`)から`msCopilotBridge`で検索して変更できる。
 
 インストール:
@@ -83,7 +66,7 @@ make server
 make extension
 ```
 
-`npm install` → ビルド(tsc) → `.vsix`パッケージ化 → `code --install-extension`までを一括で行う(`uv`は不要)。インストール後はVS Codeのウィンドウをリロードすれば、左のアクティビティバーに「MS Copilot」アイコンが表示される。コードを変更した場合は同じコマンドで再インストールできる。
+インストール後はVS Codeのウィンドウをリロードすれば、左のアクティビティバーに「MS Copilot」アイコンが表示される。コードを変更した場合は同じコマンドで再インストールできる。
 
 主な設定(VS Codeの設定で`msCopilotBridge.*`):
 
@@ -124,24 +107,8 @@ models:
 | `MSCOPILOT_URL` | `https://m365.cloud.microsoft/chat` | 開くURL |
 | `PROFILE_DIR` | `$HOME/.spike-profile` | ブラウザプロファイルの保存先 |
 | `MODEL_NAME` | `mscopilot` | Ollama APIで見せるモデル名 |
-| `CONTEXT_LENGTH` | `32000` | `/api/show`で返すコンテキスト長 |
 | `MAX_INPUT_CHARS` | `10000` | 1回の送信で許す最大文字数 |
-| `POLL_INTERVAL_MS` | `300` | 回答欄を読む間隔 |
-| `STABLE_MS` | `1500` | この間変化がなければ完了とみなす |
-| `RESPONSE_TIMEOUT_S` | `180` | 1回答の最大待ち時間 |
-| `QUEUE_TIMEOUT_S` | `300` | 前のリクエストの完了を待つ最大時間 |
-| `MIN_INTERVAL_S` | `3` | 送信と送信の最小間隔 |
-| `EXTRACT_CODE_FOR_EDIT` | `true` | 編集リクエストの回答からコードブロックだけを取り出す |
-| `EDIT_SUFFIX_PROMPT` | (日本語の固定文) | 編集リクエストの末尾に付ける指示 |
-| `LOG_LEVEL` | `INFO` | `DEBUG`で送受信したプロンプトと回答をログに出す |
-
-## テスト
-
-```bash
-make test
-```
-
-ブラウザなしで動くユニットテスト・サーバーテストのみ(偽物ドライバーを使用)。
+| `LOG_LEVEL` | `INFO` | `DEBUG`で送受信したプロンプトと回答をログに出す(個人のコードが残るため通常は付けない) |
 
 ## 対象外(第1版)
 
