@@ -6,14 +6,10 @@ import { PendingActionHost } from "./pendingActionHost";
 
 const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 
-// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、指示文のテンプレート分の
-// 余裕(約800文字)を差し引いた上で、さらに安全マージンを持たせる
+// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、テンプレート分の余裕を含めて設定
 const MAX_CHUNK_CHARS = 6000;
 
-// この数を超えてMS Copilotとの往復が必要になる場合は、時間がかかる上に、
-// 会話が長くなるほど複雑な最終質問への応答にも時間がかかり
-// RESPONSE_TIMEOUT_S(既定180秒)で諦めてしまう(その後Chrome上では生成が
-// 完了していても、こちらでは空で返る)ことがあるため、事前に確認を挟む。
+// この数を超える往復が必要な場合は時間がかかり、応答も不安定になりやすいため確認を挟む
 const MAX_CHUNKS_WITHOUT_CONFIRM = 3;
 
 interface ProjectFile {
@@ -81,10 +77,7 @@ ${renderFileSections(files)}
 `;
 }
 
-// このファイル自体(プロンプトのテンプレート文字列)が"### FILE: <relative path>"を
-// 含むため、MS Copilotが「プロジェクトの説明」としてこのコードを引用すると、
-// それを誤って本物のファイル作成指示として検出してしまう。プレースホルダーらしき
-// パス(< > 等を含む)は無視する。
+// プレースホルダーらしきパス(< > 等を含む)は実際のファイル指示として扱わない
 function isPlausibleRelPath(relPath: string): boolean {
   if (!relPath || relPath.length > 260) {
     return false;

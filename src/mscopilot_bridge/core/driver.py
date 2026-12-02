@@ -162,11 +162,8 @@ class MSCopilotDriver:
             )
             logger.warning("stop_button が現れませんでした。送信ボタンのクリックが効いていない可能性があります。")
 
-        # 会話が長くなると、送信前の件数を元にした nth() 指定がズレて
-        # (古い会話が画面から外れる等で)存在しない・無関係な要素を見続けて
-        # しまい、回答が空のまま返ることが分かった。実際に新しい要素が
-        # 増えたことを確認してから .last で参照する(件数が増えていなければ
-        # 送信失敗とみなす)。
+        # 新しい要素が実際に増えたことを確認した上で .last を参照する
+        # (増えていなければ送信失敗とみなす)。
         answer_count_after = await self._page.locator(self._selectors.answer).count()
         if answer_count_after <= answer_count_before:
             await self._dump_debug_snapshot(f"send_no_new_answer_count{answer_count_after}")
