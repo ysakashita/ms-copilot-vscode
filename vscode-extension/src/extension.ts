@@ -21,7 +21,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const chatViewProvider = new ChatViewProvider(context.extensionUri, makeClient, editProvider);
   const statusBar = new StatusBarManager(
     makeClient,
-    () => getConfig().get<number>("pollIntervalSec", 5)
+    () => getConfig().get<number>("pollIntervalSec", 30)
   );
 
   context.subscriptions.push(

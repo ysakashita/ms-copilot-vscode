@@ -106,8 +106,8 @@
         },
         "msCopilotBridge.pollIntervalSec": {
           "type": "number",
-          "default": 5,
-          "description": "状態確認の間隔"
+          "default": 30,
+          "description": "状態確認の間隔(秒)"
         },
         "msCopilotBridge.fixContextLines": {
           "type": "number",
