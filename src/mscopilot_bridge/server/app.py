@@ -29,6 +29,9 @@ def create_app(*, settings: Settings | None = None, driver: MSCopilotDriver | No
     async def lifespan(app: FastAPI):
         app.state.settings = settings
         app.state.last_success_at = None
+        # MS Copilot側で実際に会話(new_conversation)が開かれているかどうか。
+        # /bridge/reset(New Chatボタン)が押されたときだけFalseに戻す。
+        app.state.conversation_started = False
 
         owns_driver = injected_driver is None
         app.state.driver = injected_driver or MSCopilotDriver(

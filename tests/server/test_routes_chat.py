@@ -180,11 +180,10 @@ async def test_generate_strips_leading_code_fence_for_continue_edit(client, fake
     assert resp.json()["response"] == 'print("hi")\n```\n'
 
 
-async def test_generate_invalidates_chat_continuation(client, fake_driver):
-    """編集リクエスト(/api/generate)はMS Copilot側の会話を実際にリセットするため、
-    その後のチャットは「差分送信」ではなく履歴をまとめ直した新規会話になる
-    (でなければ、もう存在しない会話への追記として新メッセージ1件だけが送られ、
-    履歴が失われてしまう)。"""
+async def test_generate_reuses_conversation_and_chat_still_continues(client, fake_driver):
+    """編集リクエスト(/api/generate)はMS Copilot側の会話を使い回す(/bridge/reset
+    が押されるまで新規会話を開かない)ため、間に挟んでもチャットの差分送信
+    (継続判定)は壊れない。"""
     first = await client.post(
         "/api/chat",
         json={"model": "mscopilot", "messages": [{"role": "user", "content": "質問1"}], "stream": False},
@@ -193,7 +192,8 @@ async def test_generate_invalidates_chat_continuation(client, fake_driver):
     assert fake_driver.new_conversation_calls == 1
 
     await client.post("/api/generate", json={"model": "mscopilot", "prompt": "何かの編集指示", "stream": False})
-    assert fake_driver.new_conversation_calls == 2
+    # 既に会話が開いているので、編集リクエストでは新規会話を開かない
+    assert fake_driver.new_conversation_calls == 1
 
     second = await client.post(
         "/api/chat",
@@ -208,10 +208,26 @@ async def test_generate_invalidates_chat_continuation(client, fake_driver):
         },
     )
     assert second.status_code == 200
-    # generateを挟んだ後は継続判定とみなされず、新規会話として履歴全体が送られる
-    assert fake_driver.new_conversation_calls == 3
+    # generateを挟んでも継続判定は保たれ、新しいuserメッセージだけが送られる
+    assert fake_driver.new_conversation_calls == 1
+    assert fake_driver.sent_prompts[-1] == "質問2"
+
+
+async def test_generate_before_any_chat_starts_the_conversation(client, fake_driver):
+    """チャットより先に編集リクエストが来た場合は、それが会話を開く。
+    その後最初のチャットは(差分送信できないため)履歴全体を送るが、
+    新しい会話は開かず、編集リクエストが開いた会話を使い回す。"""
+    fake_driver.chunks = ["```\n編集結果\n```\n"]
+    await client.post("/api/generate", json={"model": "mscopilot", "prompt": "何かの編集指示", "stream": False})
+    assert fake_driver.new_conversation_calls == 1
+
+    resp = await client.post(
+        "/api/chat",
+        json={"model": "mscopilot", "messages": [{"role": "user", "content": "質問1"}], "stream": False},
+    )
+    assert resp.status_code == 200
+    assert fake_driver.new_conversation_calls == 1
     assert "質問1" in fake_driver.sent_prompts[-1]
-    assert "質問2" in fake_driver.sent_prompts[-1]
 
 
 async def test_generate_too_long_input_rejected(client):
@@ -262,8 +278,9 @@ async def test_second_turn_continues_same_conversation(client, fake_driver):
     assert fake_driver.sent_prompts[-1] == "質問2"
 
 
-async def test_mismatched_history_starts_new_conversation(client, fake_driver):
-    """履歴が食い違う(編集・新しいセッションなど)場合は新規会話に倒す。"""
+async def test_mismatched_history_resends_full_history_without_new_conversation(client, fake_driver):
+    """履歴が食い違う(編集・新しいセッションなど)場合は履歴をまとめ直して送るが、
+    MS Copilot側の会話自体は/bridge/resetが押されるまで使い回す。"""
     await client.post(
         "/api/chat",
         json={
@@ -283,7 +300,8 @@ async def test_mismatched_history_starts_new_conversation(client, fake_driver):
         },
     )
     assert resp.status_code == 200
-    assert fake_driver.new_conversation_calls == 2
+    # 会話は使い回すので新規会話は増えない
+    assert fake_driver.new_conversation_calls == 1
     assert fake_driver.sent_prompts[-1] == "[User]\n全然違う質問"
 
 
@@ -314,4 +332,19 @@ async def test_bridge_reset_clears_conversation_state(client, fake_driver):
         },
     )
     # reset後なので、本来は継続一致するはずの履歴でも新規会話として扱われる
+    assert fake_driver.new_conversation_calls == 2
+
+
+async def test_bridge_reset_also_affects_generate(client, fake_driver):
+    """/bridge/resetは編集リクエスト(/api/generate)にも効く
+    (次の送信がチャット・編集のどちらでも新規会話を開く)。"""
+    await client.post(
+        "/api/chat",
+        json={"model": "mscopilot", "messages": [{"role": "user", "content": "質問1"}], "stream": False},
+    )
+    assert fake_driver.new_conversation_calls == 1
+
+    await client.post("/bridge/reset")
+
+    await client.post("/api/generate", json={"model": "mscopilot", "prompt": "何かの編集指示", "stream": False})
     assert fake_driver.new_conversation_calls == 2

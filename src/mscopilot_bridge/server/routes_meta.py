@@ -68,4 +68,6 @@ async def healthz(request: Request) -> HealthResponse:
 @router.post("/bridge/reset")
 async def bridge_reset(request: Request) -> dict:
     request.app.state.conversation.reset()
+    # 次の送信(チャット・編集のどちらでも)でMS Copilot側に新しい会話を開く
+    request.app.state.conversation_started = False
     return {"ok": True}

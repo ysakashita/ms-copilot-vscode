@@ -48,7 +48,15 @@ def _build_plan(request: Request, messages: list[Message]) -> SendPlan:
 async def _drive_generation(
     request: Request, messages: list[Message], plan: SendPlan
 ) -> AsyncIterator[str]:
-    """新規会話が必要なら開始し、MS Copilotに送って増えた分を順に返す。
+    """MS Copilot側の会話がまだ無ければ開始し、増えた分を順に返す。
+
+    「新規会話を開くか」(MS Copilot側の実際の会話リセット)と「差分送信か
+    履歴をまとめ直すか」(プロンプトの組み方)は別の判断にしている。
+    後者はConversationManagerの継続判定(plan.new_conversation)のまま。
+    前者はapp.state.conversation_startedで管理し、/bridge/reset(New Chat
+    ボタン)が押されるまでは一度開いた会話を使い続ける(編集系の
+    /api/generate呼び出しを挟んでも、MS Copilot側に新しい会話が
+    どんどん作られないようにするため)。
 
     クライアントの切断・キャンセルなど異常終了時は、MS Copilot画面の
     「停止」ボタンを押して生成を止めてから例外を伝播する。
@@ -64,8 +72,9 @@ async def _drive_generation(
     send_mode = "diff" if not plan.new_conversation else "new"
     started_at = time.monotonic()
 
-    if plan.new_conversation:
+    if not request.app.state.conversation_started:
         await driver.new_conversation()
+        request.app.state.conversation_started = True
 
     full_text = ""
     try:
@@ -84,23 +93,27 @@ async def _drive_generation(
 
 
 async def _drive_isolated_generation(request: Request, prompt: str) -> AsyncIterator[str]:
-    """会話履歴(ConversationManager)と切り離して、毎回新しい会話で送る。
+    """会話履歴(ConversationManager)のコミット対象には入れず送る。
 
-    /api/generate は Continue の「編集」機能が使う、補完(completion)型の
-    リクエストを想定している。プロンプトは既に完成した形で渡ってくるため
-    PromptBuilder は使わず、そのまま送る。チャットの履歴にこの内容は
-    コミットしないが、MS Copilot側の会話は new_conversation() で実際に
-    リセットされるため、ConversationManager が持つ「差分送信できる」という
-    状態は無効化しておく(そうしないと次のチャットが、もう存在しない
-    会話の続きとして新しいメッセージ1件だけを送ってしまい、履歴を失う)。
+    /api/generate は Continue の「編集」機能や、専用拡張の各編集系コマンドが
+    使う、補完(completion)型のリクエストを想定している。プロンプトは
+    既に完成した形で渡ってくるため PromptBuilder は使わず、そのまま送る。
+    チャットの履歴にこの内容はコミットしない(次のチャットの差分送信判定を
+    壊さないため)が、MS Copilot側の会話自体は /bridge/reset が押されるまで
+    使い回す(編集系の呼び出しのたびにMS Copilot側へ新しい会話が
+    どんどん作られてしまうのを避けるため)。
     """
     driver = request.app.state.driver
 
     request_id = uuid.uuid4().hex[:12]
     started_at = time.monotonic()
+    send_mode = "new"
 
-    await driver.new_conversation()
-    request.app.state.conversation.reset()
+    if not request.app.state.conversation_started:
+        await driver.new_conversation()
+        request.app.state.conversation_started = True
+    else:
+        send_mode = "reuse"
 
     full_text = ""
     try:
@@ -110,11 +123,11 @@ async def _drive_isolated_generation(request: Request, prompt: str) -> AsyncIter
     except BaseException as exc:
         with contextlib.suppress(Exception):
             await driver.stop_generation()
-        _log_request(request_id, "new", prompt, None, started_at, error=exc)
+        _log_request(request_id, send_mode, prompt, None, started_at, error=exc)
         raise
 
     request.app.state.last_success_at = _now()
-    _log_request(request_id, "new", prompt, full_text, started_at, error=None)
+    _log_request(request_id, send_mode, prompt, full_text, started_at, error=None)
 
 
 def _log_request(
