@@ -148,11 +148,6 @@ class MSCopilotDriver:
         except Exception as exc:  # noqa: BLE001
             raise DriverOperationError("send", cause=exc) from exc
 
-        # .last ではなく、送信前の件数で「新しく増える1件目」を明示的に
-        # 指定する。送信直後は同じ要素が一瞬複製されることがあり、.last
-        # だけでは前回の回答を読み続けてしまう(内容が混ざる)ことがある
-        # ため。
-        answer_locator = self._page.locator(self._selectors.answer).nth(answer_count_before)
         stop_locator = self._page.locator(self._selectors.stop_button).first
 
         # 送信が実際に受理され、生成が始まった(停止ボタンが出た)ことを
@@ -166,6 +161,17 @@ class MSCopilotDriver:
                 f"send_not_started_before{answer_count_before}_after{answer_count_after}"
             )
             logger.warning("stop_button が現れませんでした。送信ボタンのクリックが効いていない可能性があります。")
+
+        # 会話が長くなると、送信前の件数を元にした nth() 指定がズレて
+        # (古い会話が画面から外れる等で)存在しない・無関係な要素を見続けて
+        # しまい、回答が空のまま返ることが分かった。実際に新しい要素が
+        # 増えたことを確認してから .last で参照する(件数が増えていなければ
+        # 送信失敗とみなす)。
+        answer_count_after = await self._page.locator(self._selectors.answer).count()
+        if answer_count_after <= answer_count_before:
+            await self._dump_debug_snapshot(f"send_no_new_answer_count{answer_count_after}")
+            raise DriverOperationError("send")
+        answer_locator = self._page.locator(self._selectors.answer).last
 
         async for chunk in self._reader.stream(answer_locator, stop_locator):
             yield chunk
