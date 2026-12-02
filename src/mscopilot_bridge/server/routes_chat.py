@@ -50,20 +50,13 @@ async def _drive_generation(
 ) -> AsyncIterator[str]:
     """MS Copilot側の会話がまだ無ければ開始し、増えた分を順に返す。
 
-    「新規会話を開くか」(MS Copilot側の実際の会話リセット)と「差分送信か
-    履歴をまとめ直すか」(プロンプトの組み方)は別の判断にしている。
-    後者はConversationManagerの継続判定(plan.new_conversation)のまま。
-    前者はapp.state.conversation_startedで管理し、/bridge/reset(New Chat
-    ボタン)が押されるまでは一度開いた会話を使い続ける(編集系の
-    /api/generate呼び出しを挟んでも、MS Copilot側に新しい会話が
-    どんどん作られないようにするため)。
+    「新規会話を開くか」(app.state.conversation_started、/bridge/resetまで
+    使い続ける)と「差分送信か履歴をまとめ直すか」(plan.new_conversation、
+    ConversationManagerの継続判定)は別の判断にしている。
 
     クライアントの切断・キャンセルなど異常終了時は、MS Copilot画面の
-    「停止」ボタンを押して生成を止めてから例外を伝播する。
-
-    リクエストごとにIDを振り、送信方式(差分/新規)・文字数・所要時間・
-    結果をJSON形式で標準出力に出す。プロンプトと回答の本文は
-    LOG_LEVEL=DEBUG のときだけ出す(個人のコードがログに残らないように)。
+    「停止」ボタンを押して生成を止めてから例外を伝播する。プロンプトと
+    回答の本文はLOG_LEVEL=DEBUGのときだけログに出す(個人のコードが残らないように)。
     """
     driver = request.app.state.driver
     conversation = request.app.state.conversation
@@ -93,15 +86,10 @@ async def _drive_generation(
 
 
 async def _drive_isolated_generation(request: Request, prompt: str) -> AsyncIterator[str]:
-    """会話履歴(ConversationManager)のコミット対象には入れず送る。
-
-    /api/generate は Continue の「編集」機能や、専用拡張の各編集系コマンドが
-    使う、補完(completion)型のリクエストを想定している。プロンプトは
-    既に完成した形で渡ってくるため PromptBuilder は使わず、そのまま送る。
-    チャットの履歴にこの内容はコミットしない(次のチャットの差分送信判定を
-    壊さないため)が、MS Copilot側の会話自体は /bridge/reset が押されるまで
-    使い回す(編集系の呼び出しのたびにMS Copilot側へ新しい会話が
-    どんどん作られてしまうのを避けるため)。
+    """/api/generate(編集系コマンド用)。プロンプトは完成した形で渡ってくるため
+    PromptBuilder は使わず、ConversationManager にもコミットしない
+    (差分送信判定を壊さないため)。MS Copilot側の会話自体は
+    /bridge/reset まで使い回す。
     """
     driver = request.app.state.driver
 
