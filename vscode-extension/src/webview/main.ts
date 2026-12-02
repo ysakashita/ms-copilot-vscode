@@ -108,7 +108,8 @@ function setBusy(busy: boolean): void {
 
 sendBtn.addEventListener("click", send);
 inputEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) {
+  // IME変換確定時のEnter(isComposing、一部環境ではkeyCode 229)では送信しない
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
     e.preventDefault();
     send();
   }
