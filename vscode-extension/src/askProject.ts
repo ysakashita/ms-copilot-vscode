@@ -79,8 +79,24 @@ ${renderFileSections(files)}
 `;
 }
 
+// このファイル自体(プロンプトのテンプレート文字列)が"### FILE: <relative path>"を
+// 含むため、MS Copilotが「プロジェクトの説明」としてこのコードを引用すると、
+// それを誤って本物のファイル作成指示として検出してしまう。プレースホルダーらしき
+// パス(< > 等を含む)は無視する。
+function isPlausibleRelPath(relPath: string): boolean {
+  if (!relPath || relPath.length > 260) {
+    return false;
+  }
+  if (/[<>:"|?*]/.test(relPath)) {
+    return false;
+  }
+  return !relPath.includes("..");
+}
+
 function parseFileBlocks(response: string): FileBlock[] {
-  return [...response.matchAll(FILE_BLOCK_RE)].map((m) => ({ relPath: m[1], content: m[2] }));
+  return [...response.matchAll(FILE_BLOCK_RE)]
+    .map((m) => ({ relPath: m[1], content: m[2] }))
+    .filter((block) => isPlausibleRelPath(block.relPath));
 }
 
 async function showAnswer(instruction: string, answer: string): Promise<void> {
