@@ -88,8 +88,11 @@ async def _drive_isolated_generation(request: Request, prompt: str) -> AsyncIter
 
     /api/generate は Continue の「編集」機能が使う、補完(completion)型の
     リクエストを想定している。プロンプトは既に完成した形で渡ってくるため
-    PromptBuilder は使わず、そのまま送る。チャットの会話を汚さないよう、
-    ConversationManager には一切触れない。
+    PromptBuilder は使わず、そのまま送る。チャットの履歴にこの内容は
+    コミットしないが、MS Copilot側の会話は new_conversation() で実際に
+    リセットされるため、ConversationManager が持つ「差分送信できる」という
+    状態は無効化しておく(そうしないと次のチャットが、もう存在しない
+    会話の続きとして新しいメッセージ1件だけを送ってしまい、履歴を失う)。
     """
     driver = request.app.state.driver
 
@@ -97,6 +100,7 @@ async def _drive_isolated_generation(request: Request, prompt: str) -> AsyncIter
     started_at = time.monotonic()
 
     await driver.new_conversation()
+    request.app.state.conversation.reset()
 
     full_text = ""
     try:

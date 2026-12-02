@@ -180,15 +180,20 @@ async def test_generate_strips_leading_code_fence_for_continue_edit(client, fake
     assert resp.json()["response"] == 'print("hi")\n```\n'
 
 
-async def test_generate_does_not_affect_chat_conversation_state(client, fake_driver):
-    """編集リクエスト(/api/generate)はチャットの会話状態と切り離される。"""
+async def test_generate_invalidates_chat_continuation(client, fake_driver):
+    """編集リクエスト(/api/generate)はMS Copilot側の会話を実際にリセットするため、
+    その後のチャットは「差分送信」ではなく履歴をまとめ直した新規会話になる
+    (でなければ、もう存在しない会話への追記として新メッセージ1件だけが送られ、
+    履歴が失われてしまう)。"""
     first = await client.post(
         "/api/chat",
         json={"model": "mscopilot", "messages": [{"role": "user", "content": "質問1"}], "stream": False},
     )
     reply1 = first.json()["message"]["content"]
+    assert fake_driver.new_conversation_calls == 1
 
     await client.post("/api/generate", json={"model": "mscopilot", "prompt": "何かの編集指示", "stream": False})
+    assert fake_driver.new_conversation_calls == 2
 
     second = await client.post(
         "/api/chat",
@@ -203,8 +208,10 @@ async def test_generate_does_not_affect_chat_conversation_state(client, fake_dri
         },
     )
     assert second.status_code == 200
-    # generateを挟んでも、チャットの差分送信(継続判定)は壊れない
-    assert fake_driver.sent_prompts[-1] == "質問2"
+    # generateを挟んだ後は継続判定とみなされず、新規会話として履歴全体が送られる
+    assert fake_driver.new_conversation_calls == 3
+    assert "質問1" in fake_driver.sent_prompts[-1]
+    assert "質問2" in fake_driver.sent_prompts[-1]
 
 
 async def test_generate_too_long_input_rejected(client):
