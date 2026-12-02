@@ -81,7 +81,7 @@ def _render_pre(node: Tag) -> str:
         text = code.get_text()
     else:
         text = node.get_text()
-    text = text.rstrip("\n")
+    text = _normalize_code_whitespace(text.rstrip("\n"))
     return _fence_block(lang, text)
 
 
@@ -91,7 +91,15 @@ def _render_mscopilot_code_block(node: Tag) -> str:
 
     line_divs = node.select("[data-line-index]")
     text = "\n".join(div.get_text() for div in line_divs)
-    return _fence_block(lang, text)
+    return _fence_block(lang, _normalize_code_whitespace(text))
+
+
+def _normalize_code_whitespace(text: str) -> str:
+    # MS Copilotの仮想化コードエディタは、インデントの保持に半角スペースの
+    # 代わりにU+00A0(NBSP)を使うことがある。そのままだとPython側で
+    # IndentationError・不可視文字エラーの原因になるため、通常の半角
+    # スペースに正規化する。
+    return text.replace(" ", " ")
 
 
 def _fence_block(lang: str, text: str) -> str:

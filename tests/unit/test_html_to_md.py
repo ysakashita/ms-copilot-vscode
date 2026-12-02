@@ -11,6 +11,22 @@ def test_code_block_with_language():
     assert html_to_markdown(html) == "```python\nprint(1)\n```\n"
 
 
+def test_code_block_normalizes_nbsp_indentation():
+    html = '<pre><code class="language-python">if True:\n    pass</code></pre>'
+    assert html_to_markdown(html) == "```python\nif True:\n    pass\n```\n"
+
+
+def test_mscopilot_virtualized_code_block_normalizes_nbsp_indentation():
+    html = (
+        '<div class="scriptor-component-code-block">'
+        '<div data-testid="one-copilot-code-identity"><span>Python</span></div>'
+        '<div data-line-index="0">if True:</div>'
+        '<div data-line-index="1">    pass</div>'
+        "</div>"
+    )
+    assert html_to_markdown(html) == "```python\nif True:\n    pass\n```\n"
+
+
 def test_inline_code():
     html = "<p>run <code>ls -la</code> here</p>"
     assert html_to_markdown(html) == "run `ls -la` here\n"
