@@ -55,6 +55,11 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, PendingActi
     this.view?.webview.postMessage({ type: "setBusy", busy: true });
     try {
       await action.run(instruction);
+    } catch (err) {
+      // ここで拾わないとunhandled rejectionになり、何も表示されず静かに
+      // 失敗したように見える(「待っているのかエラーなのか分からない」の原因)。
+      const message = err instanceof Error ? err.message : String(err);
+      vscode.window.showErrorMessage(`MS Copilot Bridge: ${message}`);
     } finally {
       this.view?.webview.postMessage({ type: "setBusy", busy: false });
     }

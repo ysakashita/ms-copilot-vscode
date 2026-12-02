@@ -3,7 +3,7 @@
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { EditContentProvider, showDiffAndApply } from "./edit";
-import { gatherAllWorkspaceFiles, wholeFileRange } from "./editMultipleFiles";
+import { gatherAllWorkspaceFiles, openAsTextFiles, wholeFileRange } from "./editMultipleFiles";
 import { PendingActionHost } from "./pendingActionHost";
 
 const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
@@ -111,15 +111,21 @@ async function askProject(
   }
 
   chatViewProvider.beginPendingAction(`Ask about project (${targetUris.length} file(s))`, async (instruction) => {
-    const files = [];
-    for (const uri of targetUris) {
-      const document = await vscode.workspace.openTextDocument(uri);
-      files.push({
-        relPath: vscode.workspace.asRelativePath(uri),
-        languageId: document.languageId,
-        content: document.getText(),
-      });
+    const { files: opened, skipped } = await openAsTextFiles(targetUris);
+    if (skipped.length > 0) {
+      vscode.window.showWarningMessage(
+        `MS Copilot Bridge: Skipped ${skipped.length} file(s) that couldn't be opened as text: ${skipped.join(", ")}`
+      );
     }
+    if (opened.length === 0) {
+      throw new Error("No files could be opened as text.");
+    }
+
+    const files = opened.map(({ uri, document }) => ({
+      relPath: vscode.workspace.asRelativePath(uri),
+      languageId: document.languageId,
+      content: document.getText(),
+    }));
 
     const prompt = buildPrompt(files, instruction);
 

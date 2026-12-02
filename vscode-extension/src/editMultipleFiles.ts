@@ -27,6 +27,8 @@ const EXCLUDED_DIR_NAMES = new Set([
   "bin",
   "obj",
   ".git",
+  "__pycache__",
+  ".pytest_cache",
 ]);
 
 // ワークスペース全体を選ぶコマンドで、これを超えるファイル数の場合は確認を挟む
@@ -149,6 +151,25 @@ async function requestMultiFileEdits(
   return blocks;
 }
 
+/**
+ * ファイルをテキストとして開く。バイナリ等で開けないファイルが1つでもあると
+ * 全体が静かに失敗してしまう(待っているのかエラーなのか分からなくなる)ため、
+ * 開けないものは読み飛ばして続行する。
+ */
+export async function openAsTextFiles(uris: vscode.Uri[]): Promise<{ files: TargetFile[]; skipped: string[] }> {
+  const files: TargetFile[] = [];
+  const skipped: string[] = [];
+  for (const uri of uris) {
+    try {
+      const document = await vscode.workspace.openTextDocument(uri);
+      files.push({ uri, document });
+    } catch {
+      skipped.push(vscode.workspace.asRelativePath(uri));
+    }
+  }
+  return { files, skipped };
+}
+
 export function wholeFileRange(document: vscode.TextDocument): vscode.Range {
   return new vscode.Range(new vscode.Position(0, 0), document.lineAt(document.lineCount - 1).range.end);
 }
@@ -201,9 +222,14 @@ function promptInstructionAndEdit(
     .join(", ")}`;
 
   chatViewProvider.beginPendingAction(label, async (instruction) => {
-    const files: TargetFile[] = [];
-    for (const u of targetUris) {
-      files.push({ uri: u, document: await vscode.workspace.openTextDocument(u) });
+    const { files, skipped } = await openAsTextFiles(targetUris);
+    if (skipped.length > 0) {
+      vscode.window.showWarningMessage(
+        `MS Copilot Bridge: Skipped ${skipped.length} file(s) that couldn't be opened as text: ${skipped.join(", ")}`
+      );
+    }
+    if (files.length === 0) {
+      throw new Error("No files could be opened as text.");
     }
 
     const editedContents = await requestMultiFileEdits(client(), modelName(), files, instruction);
