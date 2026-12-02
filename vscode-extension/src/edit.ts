@@ -232,6 +232,17 @@ export function registerFixCommand(
   );
 }
 
+/** range を前後 contextLines 行分広げる(行の範囲外はクランプする)。 */
+export function expandRangeByContextLines(
+  document: vscode.TextDocument,
+  range: vscode.Range,
+  contextLines: number
+): vscode.Range {
+  const startLine = Math.max(0, range.start.line - contextLines);
+  const endLine = Math.min(document.lineCount - 1, range.end.line + contextLines);
+  return new vscode.Range(new vscode.Position(startLine, 0), document.lineAt(endLine).range.end);
+}
+
 async function fixDiagnostic(
   client: () => BridgeClient,
   modelName: () => string,
@@ -242,10 +253,7 @@ async function fixDiagnostic(
   diagnosticMessage: string
 ): Promise<void> {
   const document = await vscode.workspace.openTextDocument(uri);
-  const contextLines = fixContextLines();
-  const startLine = Math.max(0, range.start.line - contextLines);
-  const endLine = Math.min(document.lineCount - 1, range.end.line + contextLines);
-  const expandedRange = new vscode.Range(new vscode.Position(startLine, 0), document.lineAt(endLine).range.end);
+  const expandedRange = expandRangeByContextLines(document, range, fixContextLines());
 
   const instruction = `Fix the following error:\n${diagnosticMessage}`;
   const fileName = vscode.workspace.asRelativePath(uri);

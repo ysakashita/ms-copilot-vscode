@@ -17,7 +17,8 @@
       { "command": "msCopilotBridge.startServer", "title": "MS Copilot Bridge: Start Server" },
       { "command": "msCopilotBridge.stopServer", "title": "MS Copilot Bridge: Stop Server" },
       { "command": "msCopilotBridge.showLogs", "title": "MS Copilot Bridge: Show Logs" },
-      { "command": "msCopilotBridge.editSelection", "title": "MS Copilot Bridge: Edit Selection" }
+      { "command": "msCopilotBridge.editSelection", "title": "MS Copilot Bridge: Edit Selection" },
+      { "command": "msCopilotBridge.fixFromError", "title": "MS Copilot Bridge: Fix from Error Message" }
     ],
     "menus": {
       "editor/context": [

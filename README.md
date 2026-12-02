@@ -65,6 +65,7 @@ make server
 - コードを選択して指示を送る編集モード(差分を表示してApply/Discard)
 - チャットの回答中のコードブロックに付くCopy/Insert/Replace Selection/New Fileボタン
 - エディタの診断(赤波線)に対する「Fix with MS Copilot」のクイックフィックス(電球メニュー)
+- コンソールのエラーメッセージをコピーして実行する「Fix from Error Message」(言語を問わず、エラー文中の「ファイルパス:行番号」からワークスペース内の対象ファイルを自動特定して修正)
 
 インストール:
 
