@@ -2,6 +2,15 @@
 
 MS Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として公開するブリッジ。VS Code拡張のContinue、または専用VS Code拡張から、ローカルのOllamaと同じ設定でMS Copilotを使えるようにする。
 
+## 構成
+
+- `src/mscopilot_bridge/core/` — Playwright操作・会話管理・Markdown変換など、Ollamaの形式を知らないコア層
+- `src/mscopilot_bridge/server/` — FastAPIによるOllama互換API
+- `config/selectors.yaml` — 画面要素のセレクタ(MS Copilot Web側の変更があれば調査し直す)
+- `scripts/spike_explore.py` — 画面調査用の使い捨てスクリプト
+- `tests/` — 単体テスト・サーバーテスト(偽物ドライバーでブラウザなしに実行可能)
+- `vscode-extension/` — 専用VS Code拡張
+
 ## 必要なもの
 
 - Python 3.11以上([uv](https://docs.astral.sh/uv/)があれば使うが、無くてもpip+venvで動く)
@@ -109,6 +118,14 @@ models:
 | `MODEL_NAME` | `mscopilot` | Ollama APIで見せるモデル名 |
 | `MAX_INPUT_CHARS` | `10000` | 1回の送信で許す最大文字数 |
 | `LOG_LEVEL` | `INFO` | `DEBUG`で送受信したプロンプトと回答をログに出す(個人のコードが残るため通常は付けない) |
+
+## テスト
+
+```bash
+make test
+```
+
+ブラウザなしで動くユニットテスト・サーバーテストのみ(偽物ドライバーを使用)。
 
 ## 対象外(第1版)
 
