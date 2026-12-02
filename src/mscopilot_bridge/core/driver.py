@@ -162,12 +162,14 @@ class MSCopilotDriver:
             )
             logger.warning("stop_button が現れませんでした。送信ボタンのクリックが効いていない可能性があります。")
 
-        # 新しい要素が実際に増えたことを確認した上で .last を参照する
-        # (増えていなければ送信失敗とみなす)。
-        answer_count_after = await self._page.locator(self._selectors.answer).count()
-        if answer_count_after <= answer_count_before:
-            await self._dump_debug_snapshot(f"send_no_new_answer_count{answer_count_after}")
-            raise DriverOperationError("send")
+        # 新しい回答要素がDOMに現れるまで待つ(「考え中」の間はまだ無い)。
+        # 現れたことを確認した後は .last を参照する。
+        new_answer = self._page.locator(self._selectors.answer).nth(answer_count_before)
+        try:
+            await new_answer.wait_for(state="attached", timeout=30_000)
+        except PlaywrightTimeoutError as exc:
+            await self._dump_debug_snapshot("send_no_new_answer")
+            raise DriverOperationError("send", cause=exc) from exc
         answer_locator = self._page.locator(self._selectors.answer).last
 
         async for chunk in self._reader.stream(answer_locator, stop_locator):
