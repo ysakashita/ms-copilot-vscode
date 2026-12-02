@@ -3,6 +3,7 @@
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractEditedCode } from "./codeExtract";
+import { PendingActionHost } from "./pendingActionHost";
 
 const SCHEME = "mscopilot-bridge-edit";
 
@@ -149,29 +150,25 @@ export function registerEditCommand(
   context: vscode.ExtensionContext,
   provider: EditContentProvider,
   client: () => BridgeClient,
-  modelName: () => string
+  modelName: () => string,
+  chatViewProvider: PendingActionHost
 ): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand("msCopilotBridge.editSelection", () => void editSelection(client, modelName, provider))
+    vscode.commands.registerCommand("msCopilotBridge.editSelection", () =>
+      editSelection(client, modelName, provider, chatViewProvider)
+    )
   );
 }
 
-async function editSelection(
+function editSelection(
   client: () => BridgeClient,
   modelName: () => string,
-  provider: EditContentProvider
-): Promise<void> {
+  provider: EditContentProvider,
+  chatViewProvider: PendingActionHost
+): void {
   const editor = vscode.window.activeTextEditor;
   if (!editor || editor.selection.isEmpty) {
     vscode.window.showInformationMessage("MS Copilot Bridge: Select some code first.");
-    return;
-  }
-
-  const instruction = await vscode.window.showInputBox({
-    prompt: "What would you like MS Copilot to do with the selected code?",
-    placeHolder: "e.g. Add type hints",
-  });
-  if (!instruction) {
     return;
   }
 
@@ -179,12 +176,16 @@ async function editSelection(
   const selection = editor.selection;
   const fileName = vscode.workspace.asRelativePath(document.uri);
 
-  const editedCode = await requestEdit(client(), modelName(), document, selection, instruction);
-  if (editedCode === null) {
-    return;
-  }
-
-  await showDiffAndApply(provider, document, selection, editedCode, `MS Copilot Edit: ${fileName}`);
+  chatViewProvider.beginPendingAction(
+    `Edit ${fileName} (lines ${selection.start.line + 1}-${selection.end.line + 1})`,
+    async (instruction) => {
+      const editedCode = await requestEdit(client(), modelName(), document, selection, instruction);
+      if (editedCode === null) {
+        return;
+      }
+      await showDiffAndApply(provider, document, selection, editedCode, `MS Copilot Edit: ${fileName}`);
+    }
+  );
 }
 
 /** 波線の上の電球メニューから「MS Copilotで修正」を選べるようにする。 */

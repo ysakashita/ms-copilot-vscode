@@ -17,15 +17,23 @@ type HostToWebviewMessage =
   | { type: "assistantDone" }
   | { type: "error"; message: string }
   | { type: "clear" }
-  | { type: "setBusy"; busy: boolean };
+  | { type: "setBusy"; busy: boolean }
+  | { type: "pendingAction"; label: string | null };
 
 type CodeBlockAction = "copy" | "insert" | "replace" | "newFile";
+
+const DEFAULT_PLACEHOLDER = "Type a message (Ctrl+Enter to send)";
+const PENDING_PLACEHOLDER = "Type your instruction (Ctrl+Enter to send)";
 
 const root = document.getElementById("root")!;
 root.innerHTML = `
   <div id="log"></div>
   <div id="composer">
-    <textarea id="input" placeholder="Type a message (Ctrl+Enter to send)"></textarea>
+    <div id="pendingBanner" hidden>
+      <span id="pendingLabel"></span>
+      <button id="cancelPendingBtn">Cancel</button>
+    </div>
+    <textarea id="input" placeholder="${DEFAULT_PLACEHOLDER}"></textarea>
     <div id="buttons">
       <button id="newChatBtn">New Chat</button>
       <button id="sendBtn">Send</button>
@@ -39,6 +47,9 @@ const inputEl = document.getElementById("input") as HTMLTextAreaElement;
 const sendBtn = document.getElementById("sendBtn") as HTMLButtonElement;
 const stopBtn = document.getElementById("stopBtn") as HTMLButtonElement;
 const newChatBtn = document.getElementById("newChatBtn") as HTMLButtonElement;
+const pendingBanner = document.getElementById("pendingBanner") as HTMLDivElement;
+const pendingLabel = document.getElementById("pendingLabel") as HTMLSpanElement;
+const cancelPendingBtn = document.getElementById("cancelPendingBtn") as HTMLButtonElement;
 
 let currentAssistantEl: HTMLDivElement | null = null;
 let currentAssistantText = "";
@@ -109,6 +120,9 @@ newChatBtn.addEventListener("click", () => {
   vscode.postMessage({ type: "newChat" });
   logEl.innerHTML = "";
 });
+cancelPendingBtn.addEventListener("click", () => {
+  vscode.postMessage({ type: "cancelPendingAction" });
+});
 
 function send(): void {
   const text = inputEl.value.trim();
@@ -153,6 +167,17 @@ window.addEventListener("message", (event: MessageEvent<HostToWebviewMessage>) =
       break;
     case "setBusy":
       setBusy(message.busy);
+      break;
+    case "pendingAction":
+      if (message.label) {
+        pendingLabel.textContent = message.label;
+        pendingBanner.hidden = false;
+        inputEl.placeholder = PENDING_PLACEHOLDER;
+      } else {
+        pendingBanner.hidden = true;
+        inputEl.placeholder = DEFAULT_PLACEHOLDER;
+      }
+      inputEl.focus();
       break;
   }
 });

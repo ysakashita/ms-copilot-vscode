@@ -3,6 +3,7 @@
 import * as vscode from "vscode";
 import { BridgeClient, ChatMessage } from "./api";
 import { EditContentProvider, showDiffAndApply } from "./edit";
+import { PendingActionHost } from "./pendingActionHost";
 
 type CodeBlockAction = "copy" | "insert" | "replace" | "newFile";
 
@@ -10,18 +11,54 @@ type WebviewToHostMessage =
   | { type: "send"; text: string }
   | { type: "stop" }
   | { type: "newChat" }
+  | { type: "cancelPendingAction" }
   | { type: "codeBlockAction"; action: CodeBlockAction; code: string; language: string };
 
-export class ChatViewProvider implements vscode.WebviewViewProvider {
+interface PendingAction {
+  label: string;
+  run: (instruction: string) => Promise<void>;
+}
+
+export class ChatViewProvider implements vscode.WebviewViewProvider, PendingActionHost {
   private view: vscode.WebviewView | undefined;
   private history: ChatMessage[] = [];
   private controller: AbortController | undefined;
+  private pendingAction: PendingAction | null = null;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly client: () => BridgeClient,
     private readonly editProvider: EditContentProvider
   ) {}
+
+  /** チャットの入力欄を、次の送信だけ編集系コマンドの指示入力として使う。 */
+  beginPendingAction(label: string, run: (instruction: string) => Promise<void>): void {
+    this.pendingAction = { label, run };
+    void (async () => {
+      await vscode.commands.executeCommand("msCopilotBridge.chatView.focus");
+      this.view?.webview.postMessage({ type: "pendingAction", label });
+    })();
+  }
+
+  private cancelPendingAction(): void {
+    this.pendingAction = null;
+    this.view?.webview.postMessage({ type: "pendingAction", label: null });
+  }
+
+  private async runPendingAction(instruction: string): Promise<void> {
+    const action = this.pendingAction;
+    this.pendingAction = null;
+    this.view?.webview.postMessage({ type: "pendingAction", label: null });
+    if (!action) {
+      return;
+    }
+    this.view?.webview.postMessage({ type: "setBusy", busy: true });
+    try {
+      await action.run(instruction);
+    } finally {
+      this.view?.webview.postMessage({ type: "setBusy", busy: false });
+    }
+  }
 
   resolveWebviewView(webviewView: vscode.WebviewView): void {
     this.view = webviewView;
@@ -34,13 +71,20 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
     webviewView.webview.onDidReceiveMessage((message: WebviewToHostMessage) => {
       switch (message.type) {
         case "send":
-          void this.handleSend(message.text);
+          if (this.pendingAction) {
+            void this.runPendingAction(message.text);
+          } else {
+            void this.handleSend(message.text);
+          }
           break;
         case "stop":
           this.controller?.abort();
           break;
         case "newChat":
           this.handleNewChat();
+          break;
+        case "cancelPendingAction":
+          this.cancelPendingAction();
           break;
         case "codeBlockAction":
           void this.handleCodeBlockAction(message.action, message.code, message.language);
@@ -191,6 +235,27 @@ export class ChatViewProvider implements vscode.WebviewViewProvider {
   }
   .code-block-wrapper pre { margin: 0; }
   #composer { border-top: 1px solid var(--vscode-widget-border); padding: 8px; }
+  #pendingBanner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: var(--vscode-editorWidget-background);
+    border: 1px solid var(--vscode-widget-border);
+    font-size: 0.9em;
+  }
+  #pendingLabel { overflow-wrap: anywhere; }
+  #cancelPendingBtn {
+    background: transparent;
+    color: var(--vscode-foreground);
+    border: 1px solid var(--vscode-widget-border);
+    padding: 2px 8px;
+    font-size: 0.85em;
+    flex-shrink: 0;
+  }
   #input {
     width: 100%;
     box-sizing: border-box;

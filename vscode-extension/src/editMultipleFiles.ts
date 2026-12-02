@@ -5,6 +5,7 @@ import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractCodeBlocks } from "./codeExtract";
 import { EditContentProvider, showDiffAndApply } from "./edit";
+import { PendingActionHost } from "./pendingActionHost";
 
 interface TargetFile {
   uri: vscode.Uri;
@@ -184,56 +185,56 @@ export async function gatherAllWorkspaceFiles(): Promise<vscode.Uri[] | null> {
   return targetUris;
 }
 
-async function promptInstructionAndEdit(
+function promptInstructionAndEdit(
   client: () => BridgeClient,
   modelName: () => string,
   provider: EditContentProvider,
+  chatViewProvider: PendingActionHost,
   targetUris: vscode.Uri[]
-): Promise<void> {
+): void {
   if (targetUris.length === 0) {
     return;
   }
 
-  const instruction = await vscode.window.showInputBox({
-    prompt: `What would you like MS Copilot to do with these ${targetUris.length} file(s)?`,
-    placeHolder: "e.g. Rename the function doThing to performAction everywhere",
+  const label = `Edit ${targetUris.length} file(s): ${targetUris
+    .map((u) => vscode.workspace.asRelativePath(u))
+    .join(", ")}`;
+
+  chatViewProvider.beginPendingAction(label, async (instruction) => {
+    const files: TargetFile[] = [];
+    for (const u of targetUris) {
+      files.push({ uri: u, document: await vscode.workspace.openTextDocument(u) });
+    }
+
+    const editedContents = await requestMultiFileEdits(client(), modelName(), files, instruction);
+    if (editedContents === null) {
+      return;
+    }
+
+    for (let i = 0; i < files.length; i++) {
+      const { uri: fileUri, document } = files[i];
+      const relPath = vscode.workspace.asRelativePath(fileUri);
+      await showDiffAndApply(provider, document, wholeFileRange(document), editedContents[i], `MS Copilot Edit: ${relPath}`);
+    }
   });
-  if (!instruction) {
-    return;
-  }
-
-  const files: TargetFile[] = [];
-  for (const u of targetUris) {
-    files.push({ uri: u, document: await vscode.workspace.openTextDocument(u) });
-  }
-
-  const editedContents = await requestMultiFileEdits(client(), modelName(), files, instruction);
-  if (editedContents === null) {
-    return;
-  }
-
-  for (let i = 0; i < files.length; i++) {
-    const { uri: fileUri, document } = files[i];
-    const relPath = vscode.workspace.asRelativePath(fileUri);
-    await showDiffAndApply(provider, document, wholeFileRange(document), editedContents[i], `MS Copilot Edit: ${relPath}`);
-  }
 }
 
 export function registerEditMultipleFilesCommand(
   context: vscode.ExtensionContext,
   provider: EditContentProvider,
   client: () => BridgeClient,
-  modelName: () => string
+  modelName: () => string,
+  chatViewProvider: PendingActionHost
 ): void {
   context.subscriptions.push(
     vscode.commands.registerCommand("msCopilotBridge.editMultipleFiles", (uri?: vscode.Uri, uris?: vscode.Uri[]) =>
       void (async () => {
         const targetUris = await resolveTargetFiles(uri, uris);
-        await promptInstructionAndEdit(client, modelName, provider, targetUris);
+        promptInstructionAndEdit(client, modelName, provider, chatViewProvider, targetUris);
       })()
     ),
     vscode.commands.registerCommand("msCopilotBridge.editAllFiles", () =>
-      void editAllFiles(client, modelName, provider)
+      void editAllFiles(client, modelName, provider, chatViewProvider)
     )
   );
 }
@@ -241,11 +242,12 @@ export function registerEditMultipleFilesCommand(
 async function editAllFiles(
   client: () => BridgeClient,
   modelName: () => string,
-  provider: EditContentProvider
+  provider: EditContentProvider,
+  chatViewProvider: PendingActionHost
 ): Promise<void> {
   const targetUris = await gatherAllWorkspaceFiles();
   if (targetUris === null) {
     return;
   }
-  await promptInstructionAndEdit(client, modelName, provider, targetUris);
+  promptInstructionAndEdit(client, modelName, provider, chatViewProvider, targetUris);
 }

@@ -69,6 +69,8 @@ make server
 - エクスプローラーで複数ファイルを選択して実行する「Edit Multiple Files」(まとめて指示を出し、ファイルごとに差分を順番に表示してApply/Discard)。コマンドパレットから「Edit All Files in Workspace」を実行すれば、`code .`で開いたフォルダ配下の全ファイル(`.gitignore`等で除外される依存ライブラリ等は対象外)を自動で対象にできる(ファイル数が多いときは確認あり)
 - ワークスペース全体を自動でコンテキストにして質問・生成を行う「Ask About Project」(例:「このプロジェクトのREADME.mdを作って」「〇〇を出力しているファイルはどれ?」。質問だけなら回答を新しいタブで表示し、ファイルの作成・編集が必要ならファイルごとに新規作成の確認、または差分→Apply)
 
+「Edit Selection」「Edit Multiple Files」「Edit All Files in Workspace」「Ask About Project」はいずれも、コマンドを実行するとチャットパネルが開き、指示待ち状態になる(入力欄の上に対象が表示される)。チャットと同じ入力欄に指示を入力してSendを押すと実行され、Cancelでいつでも取りやめられる。
+
 インストール:
 
 ```bash

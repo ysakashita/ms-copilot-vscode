@@ -36,7 +36,13 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("msCopilotBridge.statusMenu", () => statusBar.showMenu())
   );
 
-  registerEditCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
+  registerEditCommand(
+    context,
+    editProvider,
+    makeClient,
+    () => getConfig().get<string>("model", "mscopilot"),
+    chatViewProvider
+  );
   registerFixCommand(
     context,
     editProvider,
@@ -51,8 +57,20 @@ export function activate(context: vscode.ExtensionContext): void {
     () => getConfig().get<string>("model", "mscopilot"),
     () => getConfig().get<number>("fixContextLines", 30)
   );
-  registerEditMultipleFilesCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
-  registerAskProjectCommand(context, editProvider, makeClient, () => getConfig().get<string>("model", "mscopilot"));
+  registerEditMultipleFilesCommand(
+    context,
+    editProvider,
+    makeClient,
+    () => getConfig().get<string>("model", "mscopilot"),
+    chatViewProvider
+  );
+  registerAskProjectCommand(
+    context,
+    editProvider,
+    makeClient,
+    () => getConfig().get<string>("model", "mscopilot"),
+    chatViewProvider
+  );
 }
 
 export function deactivate(): void {}

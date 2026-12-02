@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { EditContentProvider, showDiffAndApply } from "./edit";
 import { gatherAllWorkspaceFiles, wholeFileRange } from "./editMultipleFiles";
+import { PendingActionHost } from "./pendingActionHost";
 
 const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 
@@ -88,62 +89,60 @@ export function registerAskProjectCommand(
   context: vscode.ExtensionContext,
   provider: EditContentProvider,
   client: () => BridgeClient,
-  modelName: () => string
+  modelName: () => string,
+  chatViewProvider: PendingActionHost
 ): void {
   context.subscriptions.push(
-    vscode.commands.registerCommand("msCopilotBridge.askProject", () => void askProject(client, modelName, provider))
+    vscode.commands.registerCommand("msCopilotBridge.askProject", () =>
+      void askProject(client, modelName, provider, chatViewProvider)
+    )
   );
 }
 
 async function askProject(
   client: () => BridgeClient,
   modelName: () => string,
-  provider: EditContentProvider
+  provider: EditContentProvider,
+  chatViewProvider: PendingActionHost
 ): Promise<void> {
   const targetUris = await gatherAllWorkspaceFiles();
   if (targetUris === null) {
     return;
   }
 
-  const instruction = await vscode.window.showInputBox({
-    prompt: "What would you like to ask or have MS Copilot do with this project?",
-    placeHolder: "e.g. Which file prints Hello? / Create a README.md for this project",
+  chatViewProvider.beginPendingAction(`Ask about project (${targetUris.length} file(s))`, async (instruction) => {
+    const files = [];
+    for (const uri of targetUris) {
+      const document = await vscode.workspace.openTextDocument(uri);
+      files.push({
+        relPath: vscode.workspace.asRelativePath(uri),
+        languageId: document.languageId,
+        content: document.getText(),
+      });
+    }
+
+    const prompt = buildPrompt(files, instruction);
+
+    let response: string;
+    try {
+      response = await vscode.window.withProgress(
+        { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
+        () => client().chatOnce(modelName(), [{ role: "user", content: prompt }])
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      vscode.window.showErrorMessage(`MS Copilot Bridge: Request failed — ${message}`);
+      return;
+    }
+
+    const fileBlocks = parseFileBlocks(response);
+    if (fileBlocks.length === 0) {
+      await showAnswer(instruction, response);
+      return;
+    }
+
+    for (const block of fileBlocks) {
+      await applyFileBlock(provider, block);
+    }
   });
-  if (!instruction) {
-    return;
-  }
-
-  const files = [];
-  for (const uri of targetUris) {
-    const document = await vscode.workspace.openTextDocument(uri);
-    files.push({
-      relPath: vscode.workspace.asRelativePath(uri),
-      languageId: document.languageId,
-      content: document.getText(),
-    });
-  }
-
-  const prompt = buildPrompt(files, instruction);
-
-  let response: string;
-  try {
-    response = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
-      () => client().chatOnce(modelName(), [{ role: "user", content: prompt }])
-    );
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    vscode.window.showErrorMessage(`MS Copilot Bridge: Request failed — ${message}`);
-    return;
-  }
-
-  const fileBlocks = parseFileBlocks(response);
-  if (fileBlocks.length === 0) {
-    await showAnswer(instruction, response);
-    return;
-  }
-
-  for (const block of fileBlocks) {
-    await applyFileBlock(provider, block);
-  }
 }
