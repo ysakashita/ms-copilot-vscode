@@ -28,10 +28,27 @@ const EXCLUDED_DIR_NAMES = new Set([
   ".pytest_cache",
 ]);
 
+// ロックファイルは自動生成された巨大なテキストで、プロジェクトの説明には不要なことが多い
+const EXCLUDED_FILE_NAMES = new Set([
+  "uv.lock",
+  "package-lock.json",
+  "yarn.lock",
+  "pnpm-lock.yaml",
+  "Cargo.lock",
+  "composer.lock",
+  "Gemfile.lock",
+]);
+
 // 1回のプロンプトに大量のファイルを詰め込むと文字数制限に達したり、結果の質が落ちたりするため確認を挟む
 const FILE_COUNT_CONFIRM_THRESHOLD = 20;
 
+// これより大きい単一ファイルは、それだけでMAX_INPUT_CHARSを超えて必ず失敗するため読み飛ばす
+const MAX_SINGLE_FILE_CHARS = 20000;
+
 function isExcludedPath(relativePath: string): boolean {
+  if (EXCLUDED_FILE_NAMES.has(path.basename(relativePath))) {
+    return true;
+  }
   return relativePath.split(path.sep).some((segment) => EXCLUDED_DIR_NAMES.has(segment));
 }
 
@@ -155,6 +172,10 @@ export async function openAsTextFiles(uris: vscode.Uri[]): Promise<{ files: Targ
   for (const uri of uris) {
     try {
       const document = await vscode.workspace.openTextDocument(uri);
+      if (document.getText().length > MAX_SINGLE_FILE_CHARS) {
+        skipped.push(`${vscode.workspace.asRelativePath(uri)} (too large)`);
+        continue;
+      }
       files.push({ uri, document });
     } catch {
       skipped.push(vscode.workspace.asRelativePath(uri));
