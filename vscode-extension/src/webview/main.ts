@@ -22,8 +22,8 @@ type HostToWebviewMessage =
 
 type CodeBlockAction = "copy" | "insert" | "replace" | "newFile";
 
-const DEFAULT_PLACEHOLDER = "Type a message (Ctrl+Enter to send)";
-const PENDING_PLACEHOLDER = "Type your instruction (Ctrl+Enter to send)";
+const DEFAULT_PLACEHOLDER = "Type a message (Enter to send, Shift+Enter for a new line)";
+const PENDING_PLACEHOLDER = "Type your instruction (Enter to send, Shift+Enter for a new line)";
 
 const root = document.getElementById("root")!;
 root.innerHTML = `
@@ -108,7 +108,7 @@ function setBusy(busy: boolean): void {
 
 sendBtn.addEventListener("click", send);
 inputEl.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+  if (e.key === "Enter" && !e.shiftKey) {
     e.preventDefault();
     send();
   }
