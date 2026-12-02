@@ -10,8 +10,10 @@ const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 // 余裕(約800文字)を差し引いた上で、さらに安全マージンを持たせる
 const MAX_CHUNK_CHARS = 6000;
 
-// この数を超えてMS Copilotとの往復が必要になる場合は、時間がかかる上に会話が
-// 長くなりすぎて回答が不安定(空になることも)なため、事前に確認を挟む
+// この数を超えてMS Copilotとの往復が必要になる場合は、時間がかかる上に、
+// 会話が長くなるほど複雑な最終質問への応答にも時間がかかり
+// RESPONSE_TIMEOUT_S(既定180秒)で諦めてしまう(その後Chrome上では生成が
+// 完了していても、こちらでは空で返る)ことがあるため、事前に確認を挟む。
 const MAX_CHUNKS_WITHOUT_CONFIRM = 3;
 
 interface ProjectFile {
@@ -188,8 +190,9 @@ async function askProject(
     if (chunks.length > MAX_CHUNKS_WITHOUT_CONFIRM) {
       const choice = await vscode.window.showWarningMessage(
         `MS Copilot Bridge: This project needs ${chunks.length} separate messages to MS Copilot, which will take a while ` +
-          "and may produce an unreliable or empty answer once the conversation gets this long. Consider asking about " +
-          "specific files instead (Edit Multiple Files). Continue anyway?",
+          "and may time out (RESPONSE_TIMEOUT_S) or produce an unreliable/empty answer once the conversation gets this " +
+          "long. Consider asking about specific files instead (Edit Multiple Files), or increase RESPONSE_TIMEOUT_S " +
+          '(e.g. "RESPONSE_TIMEOUT_S=600 make server"). Continue anyway?',
         "Continue",
         "Cancel"
       );
