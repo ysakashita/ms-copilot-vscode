@@ -132,7 +132,7 @@ class MSCopilotDriver:
             await self._dump_debug_snapshot("login_required")
             raise LoginRequiredError("MS Copilot へのログインが必要です(noVNCで対応してください)")
 
-        answer_count_before = await self._page.locator(self._selectors.answer).count()
+        previous_message_id = await self._last_answer_message_id()
 
         try:
             input_box = self._page.locator(self._selectors.input).first
@@ -156,24 +156,35 @@ class MSCopilotDriver:
         try:
             await stop_locator.wait_for(state="visible", timeout=10_000)
         except PlaywrightTimeoutError:
-            answer_count_after = await self._page.locator(self._selectors.answer).count()
-            await self._dump_debug_snapshot(
-                f"send_not_started_before{answer_count_before}_after{answer_count_after}"
-            )
+            await self._dump_debug_snapshot("send_not_started")
             logger.warning("stop_button が現れませんでした。送信ボタンのクリックが効いていない可能性があります。")
 
-        # 新しい回答要素がDOMに現れるまで待つ(「考え中」の間はまだ無い)。
-        # 現れたことを確認した後は .last を参照する。
-        new_answer = self._page.locator(self._selectors.answer).nth(answer_count_before)
-        try:
-            await new_answer.wait_for(state="attached", timeout=30_000)
-        except PlaywrightTimeoutError as exc:
-            await self._dump_debug_snapshot("send_no_new_answer")
-            raise DriverOperationError("send", cause=exc) from exc
+        # 会話が長くなると古い回答要素がDOMから間引かれ、送信前の件数を
+        # 元にした位置指定がすぐにズレてしまう。件数ではなく、最後の回答
+        # 要素のdata-message-idが変わったこと(=新しい回答)で判定する。
         answer_locator = self._page.locator(self._selectors.answer).last
+        deadline = time.monotonic() + 30.0
+        while True:
+            current_message_id = await self._last_answer_message_id()
+            if current_message_id is not None and current_message_id != previous_message_id:
+                break
+            if time.monotonic() >= deadline:
+                await self._dump_debug_snapshot("send_no_new_answer")
+                raise DriverOperationError("send")
+            await asyncio.sleep(0.3)
 
         async for chunk in self._reader.stream(answer_locator, stop_locator):
             yield chunk
+
+    async def _last_answer_message_id(self) -> str | None:
+        if self._page is None:
+            return None
+        try:
+            return await self._page.locator(self._selectors.answer).last.get_attribute(
+                "data-message-id", timeout=1_000
+            )
+        except PlaywrightTimeoutError:
+            return None
 
     async def _wait_for_min_interval(self) -> None:
         if self._last_send_at is None:
