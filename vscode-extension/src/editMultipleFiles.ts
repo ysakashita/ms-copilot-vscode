@@ -42,8 +42,10 @@ const EXCLUDED_FILE_NAMES = new Set([
 // 1回のプロンプトに大量のファイルを詰め込むと文字数制限に達したり、結果の質が落ちたりするため確認を挟む
 const FILE_COUNT_CONFIRM_THRESHOLD = 20;
 
-// これより大きい単一ファイルは、それだけでMAX_INPUT_CHARSを超えて必ず失敗するため読み飛ばす
-const MAX_SINGLE_FILE_CHARS = 20000;
+// これより大きい単一ファイルは、それだけでMAX_INPUT_CHARS(既定10000)を超えて必ず
+// 失敗するため読み飛ばす(askProject.tsのチャンク予算6000+テンプレート分も考慮して
+// 十分小さい値にする)。
+const MAX_SINGLE_FILE_CHARS = 8000;
 
 function isExcludedPath(relativePath: string): boolean {
   if (EXCLUDED_FILE_NAMES.has(path.basename(relativePath))) {
