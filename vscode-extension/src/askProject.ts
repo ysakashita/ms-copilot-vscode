@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
-import { EditContentProvider, showDiffAndApply } from "./edit";
+import { EditContentProvider, friendlyErrorMessage, showDiffAndApply } from "./edit";
 import { gatherAllWorkspaceFiles, openAsTextFiles, wholeFileRange } from "./editMultipleFiles";
 import { PendingActionHost } from "./pendingActionHost";
 
@@ -135,7 +135,7 @@ async function askProject(
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      vscode.window.showErrorMessage(`MS Copilot Bridge: Request failed — ${message}`);
+      vscode.window.showErrorMessage(`MS Copilot Bridge: Request failed — ${friendlyErrorMessage(message)}`);
       return;
     }
 

@@ -2,7 +2,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractCodeBlocks } from "./codeExtract";
-import { EditContentProvider, showDiffAndApply } from "./edit";
+import { EditContentProvider, friendlyErrorMessage, showDiffAndApply } from "./edit";
 import { PendingActionHost } from "./pendingActionHost";
 
 interface TargetFile {
@@ -129,7 +129,7 @@ async function requestMultiFileEdits(
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${message}`);
+    vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${friendlyErrorMessage(message)}`);
     return null;
   }
 

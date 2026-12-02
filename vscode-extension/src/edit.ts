@@ -5,6 +5,13 @@ import { PendingActionHost } from "./pendingActionHost";
 
 const SCHEME = "mscopilot-bridge-edit";
 
+export function friendlyErrorMessage(message: string): string {
+  if (message.includes("MAX_INPUT_CHARS")) {
+    return `${message} — try increasing MAX_INPUT_CHARS when starting the server (e.g. "MAX_INPUT_CHARS=50000 make server"), or send fewer files.`;
+  }
+  return message;
+}
+
 export class EditContentProvider implements vscode.TextDocumentContentProvider {
   private readonly contents = new Map<string, string>();
   private readonly emitter = new vscode.EventEmitter<vscode.Uri>();
