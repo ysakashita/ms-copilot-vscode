@@ -71,6 +71,18 @@ make server
 
 「Edit Selection」「Edit Multiple Files」「Edit All Files in Workspace」「Ask About Project」はいずれも、コマンドを実行するとチャットパネルが開き、指示待ち状態になる(入力欄の上に対象が表示される)。チャットと同じ入力欄に指示を入力してSendを押すと実行され、Cancelでいつでも取りやめられる。
 
+キーボードショートカット(すべて`Cmd+K`から始まるチェインキー。Windows/Linuxは`Ctrl+K`):
+
+| コマンド | ショートカット(Mac) |
+| --- | --- |
+| Edit Selection(選択中のみ) | `Cmd+K Cmd+E` |
+| Edit Multiple Files | `Cmd+K Cmd+Shift+E` |
+| Edit All Files in Workspace | `Cmd+K Cmd+Shift+A` |
+| Ask About Project | `Cmd+K Cmd+Q` |
+| Fix from Error Message | `Cmd+K Cmd+F` |
+
+他の拡張と衝突する場合は、VS Codeの「キーボードショートカット」設定(`Cmd+K Cmd+S`)から`msCopilotBridge`で検索して変更できる。
+
 インストール:
 
 ```bash

@@ -38,6 +38,34 @@
         }
       ]
     },
+    "keybindings": [
+      {
+        "command": "msCopilotBridge.editSelection",
+        "key": "ctrl+k ctrl+e",
+        "mac": "cmd+k cmd+e",
+        "when": "editorTextFocus && editorHasSelection"
+      },
+      {
+        "command": "msCopilotBridge.editMultipleFiles",
+        "key": "ctrl+k ctrl+shift+e",
+        "mac": "cmd+k cmd+shift+e"
+      },
+      {
+        "command": "msCopilotBridge.editAllFiles",
+        "key": "ctrl+k ctrl+shift+a",
+        "mac": "cmd+k cmd+shift+a"
+      },
+      {
+        "command": "msCopilotBridge.askProject",
+        "key": "ctrl+k ctrl+q",
+        "mac": "cmd+k cmd+q"
+      },
+      {
+        "command": "msCopilotBridge.fixFromError",
+        "key": "ctrl+k ctrl+f",
+        "mac": "cmd+k cmd+f"
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         { "id": "msCopilotBridge", "title": "MS Copilot", "icon": "media/icon.svg" }
