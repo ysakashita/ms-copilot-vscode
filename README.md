@@ -5,7 +5,7 @@ MS Copilot Webを Playwright で操作し、**Ollama互換のHTTP API**として
 ## 構成
 
 - `src/mscopilot_bridge/core/` — Playwright操作・会話管理・Markdown変換など、Ollamaの形式を知らないコア層
-- `src/mscopilot_bridge/server/` — FastAPIによるOllama互換API
+- `src/mscopilot_bridge/server/` — FastAPIによるOllama互換API(詳細は[`docs/API.md`](docs/API.md))
 - `config/selectors.yaml` — 画面要素のセレクタ(MS Copilot Web側の変更があれば調査し直す)
 - `scripts/spike_explore.py` — 画面調査用の使い捨てスクリプト
 - `tests/` — 単体テスト・サーバーテスト(偽物ドライバーでブラウザなしに実行可能)
