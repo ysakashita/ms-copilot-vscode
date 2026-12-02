@@ -4,11 +4,6 @@ export function extractCodeBlocks(markdown: string): string[] {
   return [...markdown.matchAll(CODE_BLOCK_RE)].map((m) => m[1]);
 }
 
-export function extractFirstCodeBlock(markdown: string): string | null {
-  const blocks = extractCodeBlocks(markdown);
-  return blocks.length > 0 ? blocks[0] : null;
-}
-
 /**
  * /api/generate の編集用レスポンスから中身を取り出す。
  *

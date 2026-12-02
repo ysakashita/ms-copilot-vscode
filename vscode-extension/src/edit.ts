@@ -12,6 +12,15 @@ export function friendlyErrorMessage(message: string): string {
   return message;
 }
 
+export function withThinkingProgress<T>(
+  fn: (progress: vscode.Progress<{ message?: string }>) => Thenable<T>
+): Thenable<T> {
+  return vscode.window.withProgress(
+    { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
+    fn
+  );
+}
+
 export class EditContentProvider implements vscode.TextDocumentContentProvider {
   private readonly contents = new Map<string, string>();
   private readonly emitter = new vscode.EventEmitter<vscode.Uri>();
@@ -72,13 +81,10 @@ export async function requestEdit(
 
   let response: string;
   try {
-    response = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
-      () => client.generate(model, prompt)
-    );
+    response = await withThinkingProgress(() => client.generate(model, prompt));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${message}`);
+    vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${friendlyErrorMessage(message)}`);
     return null;
   }
 

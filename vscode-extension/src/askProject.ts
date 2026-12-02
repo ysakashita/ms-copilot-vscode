@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
-import { EditContentProvider, friendlyErrorMessage, showDiffAndApply } from "./edit";
+import { EditContentProvider, friendlyErrorMessage, showDiffAndApply, withThinkingProgress } from "./edit";
 import { gatherAllWorkspaceFiles, openAsTextFiles, wholeFileRange } from "./editMultipleFiles";
 import { PendingActionHost } from "./pendingActionHost";
 
@@ -196,23 +196,20 @@ async function askProject(
 
     let response: string;
     try {
-      response = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
-        async (progress) => {
-          let last = "";
-          for (let i = 0; i < chunks.length; i++) {
-            const isLast = i === chunks.length - 1;
-            if (chunks.length > 1) {
-              progress.report({ message: `Sending files (${i + 1}/${chunks.length})…` });
-            }
-            const chunkPrompt = isLast
-              ? buildFinalPrompt(chunks[i], instruction, i + 1, chunks.length)
-              : buildPrimingPrompt(chunks[i], i + 1, chunks.length);
-            last = await client().chatOnce(modelName(), [{ role: "user", content: chunkPrompt }]);
+      response = await withThinkingProgress(async (progress) => {
+        let last = "";
+        for (let i = 0; i < chunks.length; i++) {
+          const isLast = i === chunks.length - 1;
+          if (chunks.length > 1) {
+            progress.report({ message: `Sending files (${i + 1}/${chunks.length})…` });
           }
-          return last;
+          const chunkPrompt = isLast
+            ? buildFinalPrompt(chunks[i], instruction, i + 1, chunks.length)
+            : buildPrimingPrompt(chunks[i], i + 1, chunks.length);
+          last = await client().chatOnce(modelName(), [{ role: "user", content: chunkPrompt }]);
         }
-      );
+        return last;
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       vscode.window.showErrorMessage(`MS Copilot Bridge: Request failed — ${friendlyErrorMessage(message)}`);

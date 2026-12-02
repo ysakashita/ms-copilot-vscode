@@ -9,6 +9,14 @@ export interface HealthStatus {
   queue_length: number;
 }
 
+function extractErrorDetail(text: string): string {
+  try {
+    return JSON.parse(text).detail ?? text;
+  } catch {
+    return text;
+  }
+}
+
 export class BridgeClient {
   constructor(private readonly apiBase: string) {}
 
@@ -39,13 +47,7 @@ export class BridgeClient {
     });
     const text = await resp.text();
     if (!resp.ok) {
-      let detail = text;
-      try {
-        detail = JSON.parse(text).detail ?? text;
-      } catch {
-        // レスポンスがJSONでない場合はそのまま使う
-      }
-      throw new Error(detail);
+      throw new Error(extractErrorDetail(text));
     }
     const line = text.trim().split("\n")[0] ?? "";
     const parsed = JSON.parse(line);
@@ -66,13 +68,7 @@ export class BridgeClient {
     });
     const text = await resp.text();
     if (!resp.ok) {
-      let detail = text;
-      try {
-        detail = JSON.parse(text).detail ?? text;
-      } catch {
-        // レスポンスがJSONでない場合はそのまま使う
-      }
-      throw new Error(detail);
+      throw new Error(extractErrorDetail(text));
     }
     const parsed = JSON.parse(text);
     return parsed.message.content as string;

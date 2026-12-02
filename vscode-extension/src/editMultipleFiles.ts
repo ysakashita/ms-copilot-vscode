@@ -1,56 +1,20 @@
-import * as path from "path";
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractCodeBlocks } from "./codeExtract";
-import { EditContentProvider, friendlyErrorMessage, showDiffAndApply } from "./edit";
+import { EditContentProvider, friendlyErrorMessage, showDiffAndApply, withThinkingProgress } from "./edit";
 import { PendingActionHost } from "./pendingActionHost";
+import { isExcludedPath } from "./workspaceFiles";
 
 interface TargetFile {
   uri: vscode.Uri;
   document: vscode.TextDocument;
 }
 
-// .gitignore/files.exclude等で既に除外されていても、依存ライブラリ等は念のため二重に除外する
-const EXCLUDED_DIR_NAMES = new Set([
-  "node_modules",
-  "site-packages",
-  "vendor",
-  ".venv",
-  "venv",
-  "dist",
-  "build",
-  "out",
-  "target",
-  "bin",
-  "obj",
-  ".git",
-  "__pycache__",
-  ".pytest_cache",
-]);
-
-// ロックファイルは自動生成された巨大なテキストで、プロジェクトの説明には不要なことが多い
-const EXCLUDED_FILE_NAMES = new Set([
-  "uv.lock",
-  "package-lock.json",
-  "yarn.lock",
-  "pnpm-lock.yaml",
-  "Cargo.lock",
-  "composer.lock",
-  "Gemfile.lock",
-]);
-
 // 1回のプロンプトに大量のファイルを詰め込むと文字数制限に達したり、結果の質が落ちたりするため確認を挟む
 const FILE_COUNT_CONFIRM_THRESHOLD = 20;
 
 // これより大きい単一ファイルは、それだけでMAX_INPUT_CHARS(既定10000)を超えるため読み飛ばす
 const MAX_SINGLE_FILE_CHARS = 8000;
-
-function isExcludedPath(relativePath: string): boolean {
-  if (EXCLUDED_FILE_NAMES.has(path.basename(relativePath))) {
-    return true;
-  }
-  return relativePath.split(path.sep).some((segment) => EXCLUDED_DIR_NAMES.has(segment));
-}
 
 async function filterToFiles(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
   const result: vscode.Uri[] = [];
@@ -140,10 +104,7 @@ async function requestMultiFileEdits(
 
   let response: string;
   try {
-    response = await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "MS Copilot Bridge: Thinking…" },
-      () => client.generate(model, prompt)
-    );
+    response = await withThinkingProgress(() => client.generate(model, prompt));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     vscode.window.showErrorMessage(`MS Copilot Bridge: Edit failed — ${friendlyErrorMessage(message)}`);

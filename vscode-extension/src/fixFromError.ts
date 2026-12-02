@@ -3,31 +3,12 @@ import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { EditContentProvider, expandRangeByContextLines, requestEdit, showDiffAndApply } from "./edit";
 import { extractErrorLocations } from "./errorLocation";
-
-// これらの配下にあるパスは依存ライブラリ等とみなし、修正対象から除外する
-const EXCLUDED_DIR_NAMES = new Set([
-  "node_modules",
-  "site-packages",
-  "vendor",
-  ".venv",
-  "venv",
-  "dist",
-  "build",
-  "out",
-  "target",
-  "bin",
-  "obj",
-  ".git",
-]);
+import { isExcludedPath } from "./workspaceFiles";
 
 interface ResolvedLocation {
   uri: vscode.Uri;
   line: number;
   relativePath: string;
-}
-
-function isExcluded(relativePath: string): boolean {
-  return relativePath.split(path.sep).some((segment) => EXCLUDED_DIR_NAMES.has(segment));
 }
 
 async function resolveLocations(
@@ -55,7 +36,7 @@ async function resolveLocations(
         continue;
       }
       const relativePath = vscode.workspace.asRelativePath(uri, false);
-      if (isExcluded(relativePath)) {
+      if (isExcludedPath(relativePath)) {
         continue;
       }
       const key = `${uri.toString()}:${candidate.line}`;
