@@ -41,29 +41,29 @@
     "keybindings": [
       {
         "command": "msCopilotBridge.editSelection",
-        "key": "ctrl+k ctrl+e",
-        "mac": "cmd+k cmd+e",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e",
         "when": "editorTextFocus && editorHasSelection"
       },
       {
         "command": "msCopilotBridge.editMultipleFiles",
-        "key": "ctrl+k ctrl+shift+e",
-        "mac": "cmd+k cmd+shift+e"
+        "key": "ctrl+alt+shift+e",
+        "mac": "cmd+alt+shift+e"
       },
       {
         "command": "msCopilotBridge.editAllFiles",
-        "key": "ctrl+k ctrl+shift+a",
-        "mac": "cmd+k cmd+shift+a"
+        "key": "ctrl+alt+shift+a",
+        "mac": "cmd+alt+shift+a"
       },
       {
         "command": "msCopilotBridge.askProject",
-        "key": "ctrl+k ctrl+q",
-        "mac": "cmd+k cmd+q"
+        "key": "ctrl+alt+q",
+        "mac": "cmd+alt+q"
       },
       {
         "command": "msCopilotBridge.fixFromError",
-        "key": "ctrl+k ctrl+f",
-        "mac": "cmd+k cmd+f"
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f"
       }
     ],
     "viewsContainers": {
