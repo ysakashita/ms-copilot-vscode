@@ -94,7 +94,7 @@ class ResponseReader:
         if confirmed.startswith(sent):
             return confirmed[len(sent) :], confirmed
         if confirmed != sent:
-            logger.warning("confirmed markdown changed retroactively; keeping previous output")
+            logger.debug("confirmed markdown changed retroactively; keeping previous output")
         return "", sent
 
     @staticmethod
