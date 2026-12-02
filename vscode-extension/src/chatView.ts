@@ -247,6 +247,10 @@ export class ChatViewProvider implements vscode.WebviewViewProvider, PendingActi
     border: 1px solid var(--vscode-widget-border);
     font-size: 0.9em;
   }
+  /* #pendingBanner { display: flex } はID指定のため、hidden属性の
+     既定スタイル([hidden] { display: none }、属性指定で優先度が低い)より
+     優先されてしまい、hidden=true にしても消えなかった。明示的に上書きする。 */
+  #pendingBanner[hidden] { display: none; }
   #pendingLabel { overflow-wrap: anywhere; }
   #cancelPendingBtn {
     background: transparent;
