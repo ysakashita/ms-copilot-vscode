@@ -1,5 +1,3 @@
-// ステータスバーと通知(/healthz のポーリング、LOGIN_REQUIREDの警告)
-
 import * as vscode from "vscode";
 import { BridgeClient, HealthStatus } from "./api";
 import { startServer, stopServer, showLogs } from "./commands";

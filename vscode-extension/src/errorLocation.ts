@@ -1,12 +1,9 @@
-// エラーメッセージからファイルパス・行番号を言語を問わず抜き出す
-
 export interface ErrorLocation {
   filePath: string;
   /** 0-indexed */
   line: number;
 }
 
-// 言語ごとのスタックトレース/コンパイルエラーの代表的な形式。
 // どの言語でも「ファイルパス + 行番号」が含まれることを利用し、
 // 実際にワークスペース内に存在するパスだけを後段でフィルタする。
 const PATTERNS: RegExp[] = [

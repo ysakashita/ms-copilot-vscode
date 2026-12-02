@@ -1,5 +1,3 @@
-// ワークスペース全体を自動でコンテキストにして、質問・新規ファイル作成・既存ファイル編集に対応する
-
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { EditContentProvider, showDiffAndApply } from "./edit";

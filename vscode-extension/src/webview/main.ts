@@ -1,7 +1,5 @@
-// Webview内の描画(markdown-it によるMarkdown表示、入力欄、停止/新しい会話ボタン)
-//
-// このファイルはモジュールシステムを使わない素のスクリプトとしてコンパイル
-// される(tsconfig.webview.json)。markdown-it は同じHTMLで先に読み込む
+// このファイルはモジュールシステムを使わない素のスクリプトとしてコンパイルされる
+// (tsconfig.webview.json)。markdown-it は同じHTMLで先に読み込む
 // vendor/markdown-it.min.js がグローバル変数 `markdownit` を提供する。
 
 declare const markdownit: (options: Record<string, unknown>) => { render(src: string): string };
@@ -66,7 +64,6 @@ function appendMessage(role: "user" | "assistant", text: string): HTMLDivElement
   return el;
 }
 
-/** MS Copilotの回答中のコードブロックに Copy/Insert/Replace/New File のツールバーを付ける。 */
 function enhanceCodeBlocks(container: HTMLElement): void {
   container.querySelectorAll("pre > code").forEach((codeEl) => {
     const pre = codeEl.parentElement as HTMLPreElement;

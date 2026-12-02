@@ -1,5 +1,3 @@
-// 複数ファイルをまとめて編集する(Working Set方式)
-
 import * as path from "path";
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
@@ -12,8 +10,7 @@ interface TargetFile {
   document: vscode.TextDocument;
 }
 
-// ワークスペース全体を対象にする際、依存ライブラリ等を誤って含めないための除外リスト
-// (.gitignore/files.exclude等で既に除外されていても、念のため二重にチェックする)。
+// .gitignore/files.exclude等で既に除外されていても、依存ライブラリ等は念のため二重に除外する
 const EXCLUDED_DIR_NAMES = new Set([
   "node_modules",
   "site-packages",
@@ -31,9 +28,7 @@ const EXCLUDED_DIR_NAMES = new Set([
   ".pytest_cache",
 ]);
 
-// ワークスペース全体を選ぶコマンドで、これを超えるファイル数の場合は確認を挟む
-// (1回のプロンプトに大量のファイルを詰め込むと文字数制限に達したり、
-// 結果の質が落ちたりするため)。
+// 1回のプロンプトに大量のファイルを詰め込むと文字数制限に達したり、結果の質が落ちたりするため確認を挟む
 const FILE_COUNT_CONFIRM_THRESHOLD = 20;
 
 function isExcludedPath(relativePath: string): boolean {
@@ -118,7 +113,6 @@ ${fileSections}
 `;
 }
 
-/** 複数ファイルの編集をCopilotに依頼し、ファイルごとのコードを順番通りに返す(失敗時はnull)。 */
 async function requestMultiFileEdits(
   client: BridgeClient,
   model: string,
@@ -152,9 +146,8 @@ async function requestMultiFileEdits(
 }
 
 /**
- * ファイルをテキストとして開く。バイナリ等で開けないファイルが1つでもあると
- * 全体が静かに失敗してしまう(待っているのかエラーなのか分からなくなる)ため、
- * 開けないものは読み飛ばして続行する。
+ * バイナリ等で開けないファイルが1つでもあると全体が静かに失敗してしまう
+ * (待っているのかエラーなのか分からなくなる)ため、開けないものは読み飛ばして続行する。
  */
 export async function openAsTextFiles(uris: vscode.Uri[]): Promise<{ files: TargetFile[]; skipped: string[] }> {
   const files: TargetFile[] = [];
@@ -174,17 +167,13 @@ export function wholeFileRange(document: vscode.TextDocument): vscode.Range {
   return new vscode.Range(new vscode.Position(0, 0), document.lineAt(document.lineCount - 1).range.end);
 }
 
-/**
- * ワークスペース全体のファイルを集める(files.exclude/search.exclude/.gitignore を
- * 自動的に尊重しつつ、依存ライブラリ等を念のため二重に除外する)。
- * ファイル数が多い場合は確認を挟み、キャンセルされたりファイルが無ければ null を返す。
- */
 export async function gatherAllWorkspaceFiles(): Promise<vscode.Uri[] | null> {
   if (!vscode.workspace.workspaceFolders || vscode.workspace.workspaceFolders.length === 0) {
     vscode.window.showInformationMessage("MS Copilot Bridge: Open a folder first.");
     return null;
   }
 
+  // exclude を省略することで files.exclude/search.exclude/.gitignore を自動的に尊重する
   const found = await vscode.workspace.findFiles("**/*");
   const targetUris = await filterToFiles(found);
   if (targetUris.length === 0) {

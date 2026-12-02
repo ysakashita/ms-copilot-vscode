@@ -1,4 +1,3 @@
-// 回答からコードブロックを取り出す
 const CODE_BLOCK_RE = /```[\w+-]*\n([\s\S]*?)```/g;
 
 export function extractCodeBlocks(markdown: string): string[] {

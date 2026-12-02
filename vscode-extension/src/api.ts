@@ -1,5 +1,3 @@
-// /api/chat の NDJSON ストリームを読むクライアント、/healthz、/bridge/reset
-
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -80,7 +78,6 @@ export class BridgeClient {
     return parsed.message.content as string;
   }
 
-  /** 増えた分のテキストを順に返す。サーバーがエラー行を送ってきたら例外を投げる。 */
   async *chat(model: string, messages: ChatMessage[], signal?: AbortSignal): AsyncGenerator<string> {
     const resp = await fetch(`${this.apiBase}/api/chat`, {
       method: "POST",

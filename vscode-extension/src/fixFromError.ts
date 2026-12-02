@@ -1,5 +1,3 @@
-// クリップボードのエラーメッセージから対象ファイル・行を特定して修正する
-
 import * as path from "path";
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
@@ -32,7 +30,6 @@ function isExcluded(relativePath: string): boolean {
   return relativePath.split(path.sep).some((segment) => EXCLUDED_DIR_NAMES.has(segment));
 }
 
-/** ワークスペース内に実在するファイルだけに絞り込む(相対パス・絶対パスどちらも試す)。 */
 async function resolveLocations(
   errorText: string,
   folders: readonly vscode.WorkspaceFolder[]

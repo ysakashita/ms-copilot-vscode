@@ -1,5 +1,3 @@
-// 編集・エラー修正(コード選択/診断→指示→差分表示→適用)
-
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractEditedCode } from "./codeExtract";
@@ -50,7 +48,6 @@ ${code}
 `;
 }
 
-/** MS Copilotに編集を依頼し、取り出したコードを返す(失敗時は通知を出してnull)。 */
 export async function requestEdit(
   client: BridgeClient,
   model: string,
@@ -90,9 +87,8 @@ export async function requestEdit(
 
 /**
  * 元ファイルの range を newCode に差し替えた全文を仮想ドキュメントとして
- * diff表示し、「Apply」が選ばれたら実際に適用する。
- * コード提案を伴う操作(編集・エラー修正・コードブロックの「置き換え」)
- * が共通で使う。
+ * diff表示し、「Apply」が選ばれたら実際に適用する。編集・エラー修正・
+ * コードブロックの「置き換え」が共通で使う。
  */
 export async function showDiffAndApply(
   provider: EditContentProvider,
@@ -188,7 +184,6 @@ function editSelection(
   );
 }
 
-/** 波線の上の電球メニューから「MS Copilotで修正」を選べるようにする。 */
 class FixCodeActionProvider implements vscode.CodeActionProvider {
   static readonly providedCodeActionKinds = [vscode.CodeActionKind.QuickFix];
 
@@ -233,7 +228,6 @@ export function registerFixCommand(
   );
 }
 
-/** range を前後 contextLines 行分広げる(行の範囲外はクランプする)。 */
 export function expandRangeByContextLines(
   document: vscode.TextDocument,
   range: vscode.Range,

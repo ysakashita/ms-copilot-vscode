@@ -1,5 +1,3 @@
-// 統合ターミナルでサーバーを起動・停止・表示する
-
 import * as vscode from "vscode";
 
 const TERMINAL_NAME = "MS Copilot Bridge";
@@ -37,7 +35,6 @@ export function startServer(): void {
   if (bridgeDir) {
     terminal.sendText(`cd "${bridgeDir}"`);
   }
-  // profileDirが空欄ならPROFILE_DIRを渡さず、サーバー側の既定値($HOME/.spike-profile)に任せる
   const profilePrefix = profileDir ? `PROFILE_DIR="${profileDir}" ` : "";
   terminal.sendText(
     `${profilePrefix}uv run uvicorn mscopilot_bridge.server.app:app --host 127.0.0.1 --port ${port}`
@@ -50,8 +47,7 @@ export function stopServer(): void {
     vscode.window.showInformationMessage("MS Copilot Bridge: Server is not running");
     return;
   }
-  // uvicornをCtrl+Cで止める(ターミナル自体は残す)
-  terminal.sendText("", false);
+  terminal.sendText("\x03", false);
 }
 
 export function showLogs(): void {
