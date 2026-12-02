@@ -6,8 +6,9 @@ import { PendingActionHost } from "./pendingActionHost";
 
 const FILE_BLOCK_RE = /###\s*FILE:\s*(.+?)\s*\n```[\w+-]*\r?\n([\s\S]*?)```/g;
 
-// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、余裕を持った目安でチャンクに分ける
-const MAX_CHUNK_CHARS = 8000;
+// サーバーのMAX_INPUT_CHARS(既定10000)を超えないよう、指示文のテンプレート分の
+// 余裕(約800文字)を差し引いた上で、さらに安全マージンを持たせる
+const MAX_CHUNK_CHARS = 6000;
 
 interface ProjectFile {
   relPath: string;
