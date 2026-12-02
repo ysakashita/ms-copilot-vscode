@@ -1,5 +1,6 @@
 // 複数ファイルをまとめて編集する(Working Set方式)
 
+import * as path from "path";
 import * as vscode from "vscode";
 import { BridgeClient } from "./api";
 import { extractCodeBlocks } from "./codeExtract";
@@ -8,6 +9,53 @@ import { EditContentProvider, showDiffAndApply } from "./edit";
 interface TargetFile {
   uri: vscode.Uri;
   document: vscode.TextDocument;
+}
+
+// ワークスペース全体を対象にする際、依存ライブラリ等を誤って含めないための除外リスト
+// (.gitignore/files.exclude等で既に除外されていても、念のため二重にチェックする)。
+const EXCLUDED_DIR_NAMES = new Set([
+  "node_modules",
+  "site-packages",
+  "vendor",
+  ".venv",
+  "venv",
+  "dist",
+  "build",
+  "out",
+  "target",
+  "bin",
+  "obj",
+  ".git",
+]);
+
+// ワークスペース全体を選ぶコマンドで、これを超えるファイル数の場合は確認を挟む
+// (1回のプロンプトに大量のファイルを詰め込むと文字数制限に達したり、
+// 結果の質が落ちたりするため)。
+const FILE_COUNT_CONFIRM_THRESHOLD = 20;
+
+function isExcludedPath(relativePath: string): boolean {
+  return relativePath.split(path.sep).some((segment) => EXCLUDED_DIR_NAMES.has(segment));
+}
+
+async function filterToFiles(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
+  const result: vscode.Uri[] = [];
+  const seen = new Set<string>();
+  for (const uri of uris) {
+    const key = uri.toString();
+    if (seen.has(key) || isExcludedPath(vscode.workspace.asRelativePath(uri, false))) {
+      continue;
+    }
+    seen.add(key);
+    try {
+      const stat = await vscode.workspace.fs.stat(uri);
+      if (stat.type === vscode.FileType.File) {
+        result.push(uri);
+      }
+    } catch {
+      // 存在しない・アクセスできないパスは無視する
+    }
+  }
+  return result;
 }
 
 async function resolveTargetFiles(uri: vscode.Uri | undefined, uris: vscode.Uri[] | undefined): Promise<vscode.Uri[]> {
@@ -43,27 +91,6 @@ async function resolveTargetFiles(uri: vscode.Uri | undefined, uris: vscode.Uri[
     return [];
   }
   return filterToFiles(picked.map((p) => p.uri));
-}
-
-async function filterToFiles(uris: vscode.Uri[]): Promise<vscode.Uri[]> {
-  const result: vscode.Uri[] = [];
-  const seen = new Set<string>();
-  for (const uri of uris) {
-    const key = uri.toString();
-    if (seen.has(key)) {
-      continue;
-    }
-    seen.add(key);
-    try {
-      const stat = await vscode.workspace.fs.stat(uri);
-      if (stat.type === vscode.FileType.File) {
-        result.push(uri);
-      }
-    } catch {
-      // 存在しない・アクセスできないパスは無視する
-    }
-  }
-  return result;
 }
 
 function buildMultiFilePrompt(files: TargetFile[], instruction: string): string {
@@ -125,28 +152,12 @@ function wholeFileRange(document: vscode.TextDocument): vscode.Range {
   return new vscode.Range(new vscode.Position(0, 0), document.lineAt(document.lineCount - 1).range.end);
 }
 
-export function registerEditMultipleFilesCommand(
-  context: vscode.ExtensionContext,
-  provider: EditContentProvider,
-  client: () => BridgeClient,
-  modelName: () => string
-): void {
-  context.subscriptions.push(
-    vscode.commands.registerCommand(
-      "msCopilotBridge.editMultipleFiles",
-      (uri?: vscode.Uri, uris?: vscode.Uri[]) => void editMultipleFiles(client, modelName, provider, uri, uris)
-    )
-  );
-}
-
-async function editMultipleFiles(
+async function promptInstructionAndEdit(
   client: () => BridgeClient,
   modelName: () => string,
   provider: EditContentProvider,
-  uri: vscode.Uri | undefined,
-  uris: vscode.Uri[] | undefined
+  targetUris: vscode.Uri[]
 ): Promise<void> {
-  const targetUris = await resolveTargetFiles(uri, uris);
   if (targetUris.length === 0) {
     return;
   }
@@ -174,4 +185,55 @@ async function editMultipleFiles(
     const relPath = vscode.workspace.asRelativePath(fileUri);
     await showDiffAndApply(provider, document, wholeFileRange(document), editedContents[i], `MS Copilot Edit: ${relPath}`);
   }
+}
+
+export function registerEditMultipleFilesCommand(
+  context: vscode.ExtensionContext,
+  provider: EditContentProvider,
+  client: () => BridgeClient,
+  modelName: () => string
+): void {
+  context.subscriptions.push(
+    vscode.commands.registerCommand("msCopilotBridge.editMultipleFiles", (uri?: vscode.Uri, uris?: vscode.Uri[]) =>
+      void (async () => {
+        const targetUris = await resolveTargetFiles(uri, uris);
+        await promptInstructionAndEdit(client, modelName, provider, targetUris);
+      })()
+    ),
+    vscode.commands.registerCommand("msCopilotBridge.editAllFiles", () =>
+      void editAllFiles(client, modelName, provider)
+    )
+  );
+}
+
+async function editAllFiles(
+  client: () => BridgeClient,
+  modelName: () => string,
+  provider: EditContentProvider
+): Promise<void> {
+  if (!vscode.workspace.workspaceFolders || vscode.workspace.workspaceFolders.length === 0) {
+    vscode.window.showInformationMessage("MS Copilot Bridge: Open a folder first.");
+    return;
+  }
+
+  // exclude を省略することで files.exclude/search.exclude/.gitignore を自動的に尊重する
+  const found = await vscode.workspace.findFiles("**/*");
+  const targetUris = await filterToFiles(found);
+  if (targetUris.length === 0) {
+    vscode.window.showWarningMessage("MS Copilot Bridge: No files found in the workspace.");
+    return;
+  }
+
+  if (targetUris.length > FILE_COUNT_CONFIRM_THRESHOLD) {
+    const choice = await vscode.window.showWarningMessage(
+      `MS Copilot Bridge: This will send ${targetUris.length} files in one request, which may exceed the input limit or produce a poor result. Continue?`,
+      "Continue",
+      "Cancel"
+    );
+    if (choice !== "Continue") {
+      return;
+    }
+  }
+
+  await promptInstructionAndEdit(client, modelName, provider, targetUris);
 }

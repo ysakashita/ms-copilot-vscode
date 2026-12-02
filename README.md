@@ -66,7 +66,7 @@ make server
 - チャットの回答中のコードブロックに付くCopy/Insert/Replace Selection/New Fileボタン
 - エディタの診断(赤波線)に対する「Fix with MS Copilot」のクイックフィックス(電球メニュー)
 - コンソールのエラーメッセージをコピーして実行する「Fix from Error Message」(言語を問わず、エラー文中の「ファイルパス:行番号」からワークスペース内の対象ファイルを自動特定して修正)
-- エクスプローラーで複数ファイルを選択して実行する「Edit Multiple Files」(まとめて指示を出し、ファイルごとに差分を順番に表示してApply/Discard)
+- エクスプローラーで複数ファイルを選択して実行する「Edit Multiple Files」(まとめて指示を出し、ファイルごとに差分を順番に表示してApply/Discard)。コマンドパレットから「Edit All Files in Workspace」を実行すれば、`code .`で開いたフォルダ配下の全ファイル(`.gitignore`等で除外される依存ライブラリ等は対象外)を自動で対象にできる(ファイル数が多いときは確認あり)
 
 インストール:
 
